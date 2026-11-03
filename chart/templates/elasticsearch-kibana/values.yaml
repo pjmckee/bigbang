@@ -7,6 +7,7 @@
 # hostname is deprecated and replaced with domain. But if hostname exists then use it.
 {{- $domainName := default .Values.domain .Values.hostname }}
 {{- $istioEnabled := eq (include "istioEnabled" .) "true" }}
+{{- $sidecarMetrics := and $istioEnabled .Values.packages.monitoring.enabled (ne (include "ambientEnabled" .) "true") }}
 {{- $disableDefaultFLB := dig "additionalOutputs" "disableDefault" false .Values.packages.fluentbit.values }}
 global:
   domain: {{ $domainName }}
@@ -102,9 +103,9 @@ sso:
 
 kibana:
   {{- include "secretsImagePullSecretsWithName" . | nindent 2 }}
-{{- if or $istioEnabled .Values.packages.monitoring.enabled }}
+{{- if $istioEnabled }}
   podAnnotations:
-    {{- if .Values.packages.monitoring.enabled }}
+    {{- if $sidecarMetrics }}
     prometheus.io/scrape: "true"
     prometheus.io/port: "15020"
     {{- end }}
@@ -164,7 +165,7 @@ elasticsearch:
   master:
     {{- if or $istioEnabled .Values.packages.monitoring.enabled }}
     podAnnotations:
-      {{- if .Values.packages.monitoring.enabled }}
+      {{- if $sidecarMetrics }}
       prometheus.io/scrape: "true"
       prometheus.io/port: "15020"
       {{- end }}
@@ -175,7 +176,7 @@ elasticsearch:
   data:
     {{- if or $istioEnabled .Values.packages.monitoring.enabled }}
     podAnnotations:
-      {{- if .Values.packages.monitoring.enabled }}
+      {{- if $sidecarMetrics }}
       prometheus.io/scrape: "true"
       prometheus.io/port: "15020"
       {{- end }}
@@ -186,7 +187,7 @@ elasticsearch:
   ingest:
     {{- if or $istioEnabled .Values.packages.monitoring.enabled }}
     podAnnotations:
-      {{- if .Values.packages.monitoring.enabled }}
+      {{- if $sidecarMetrics }}
       prometheus.io/scrape: "true"
       prometheus.io/port: "15020"
       {{- end }}
@@ -197,7 +198,7 @@ elasticsearch:
   ml:
     {{- if or $istioEnabled .Values.packages.monitoring.enabled }}
     podAnnotations:
-      {{- if .Values.packages.monitoring.enabled }}
+      {{- if $sidecarMetrics }}
       prometheus.io/scrape: "true"
       prometheus.io/port: "15020"
       {{- end }}
@@ -208,7 +209,7 @@ elasticsearch:
   coord:
     {{- if or $istioEnabled .Values.packages.monitoring.enabled }}
     podAnnotations:
-      {{- if .Values.packages.monitoring.enabled }}
+      {{- if $sidecarMetrics }}
       prometheus.io/scrape: "true"
       prometheus.io/port: "15020"
       {{- end }}
