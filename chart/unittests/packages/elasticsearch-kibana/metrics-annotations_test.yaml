@@ -1,0 +1,116 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/helm-unittest/helm-unittest/main/schema/helm-testsuite.json
+suite: Package - Elasticsearch-Kibana - Sidecar Metrics Annotations
+templates:
+  - templates/elasticsearch-kibana/values.yaml
+set:
+  packages.elasticsearchKibana.enabled: true
+  packages.istiod.enabled: true
+  packages.monitoring.enabled: true
+postRenderer:
+  cmd: sh
+  args:
+    - -c
+    - yq '.stringData.defaults | from_yaml'
+tests:
+  - it: omits sidecar scrape annotations in ambient and keeps application metrics enabled
+    asserts:
+      - equal:
+          path: kibana.podAnnotations
+          value:
+            bigbang.dev/istioDataplane: ambient
+      - equal:
+          path: elasticsearch.master.podAnnotations
+          value:
+            bigbang.dev/istioDataplane: ambient
+      - equal:
+          path: elasticsearch.data.podAnnotations
+          value:
+            bigbang.dev/istioDataplane: ambient
+      - equal:
+          path: elasticsearch.ingest.podAnnotations
+          value:
+            bigbang.dev/istioDataplane: ambient
+      - equal:
+          path: elasticsearch.ml.podAnnotations
+          value:
+            bigbang.dev/istioDataplane: ambient
+      - equal:
+          path: elasticsearch.coord.podAnnotations
+          value:
+            bigbang.dev/istioDataplane: ambient
+      - equal:
+          path: monitoring.enabled
+          value: true
+      - equal:
+          path: metrics.enabled
+          value: true
+
+  - it: omits sidecar scrape annotations when ztunnel enables ambient
+    set:
+      istio.ambient.enabled: false
+      packages.ztunnel.enabled: true
+    asserts:
+      - notExists:
+          path: kibana.podAnnotations["prometheus.io/port"]
+      - notExists:
+          path: elasticsearch.master.podAnnotations["prometheus.io/port"]
+
+  - it: retains sidecar scrape annotations on all Elasticsearch roles and Kibana
+    set:
+      istio.ambient.enabled: false
+    asserts:
+      - isSubset:
+          path: kibana.podAnnotations
+          content:
+            prometheus.io/scrape: "true"
+            prometheus.io/port: "15020"
+      - isSubset:
+          path: elasticsearch.master.podAnnotations
+          content:
+            prometheus.io/scrape: "true"
+            prometheus.io/port: "15020"
+      - isSubset:
+          path: elasticsearch.data.podAnnotations
+          content:
+            prometheus.io/scrape: "true"
+            prometheus.io/port: "15020"
+      - isSubset:
+          path: elasticsearch.ingest.podAnnotations
+          content:
+            prometheus.io/scrape: "true"
+            prometheus.io/port: "15020"
+      - isSubset:
+          path: elasticsearch.ml.podAnnotations
+          content:
+            prometheus.io/scrape: "true"
+            prometheus.io/port: "15020"
+      - isSubset:
+          path: elasticsearch.coord.podAnnotations
+          content:
+            prometheus.io/scrape: "true"
+            prometheus.io/port: "15020"
+
+  - it: omits sidecar scrape annotations when monitoring is disabled
+    set:
+      istio.ambient.enabled: false
+      packages.monitoring.enabled: false
+    asserts:
+      - notExists:
+          path: kibana.podAnnotations["prometheus.io/scrape"]
+      - notExists:
+          path: elasticsearch.master.podAnnotations["prometheus.io/scrape"]
+      - equal:
+          path: metrics.enabled
+          value: false
+
+  - it: omits sidecar annotations without Istio and keeps application metrics
+    set:
+      packages.istiod.enabled: false
+    asserts:
+      - notExists:
+          path: kibana.podAnnotations
+      - notExists:
+          path: elasticsearch.master.podAnnotations
+      - equal:
+          path: metrics.enabled
+          value: true

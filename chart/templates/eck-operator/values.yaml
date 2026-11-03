@@ -27,11 +27,14 @@ monitoring:
 serviceMonitor:
   enabled: {{ eq (include "metricScrapingEnabled" $) "true" }}
   {{- if eq (include "metricsSidecarMtls" (list $.Values.packages.eckOperator $)) "true" }}
+  scheme: https
   tlsConfig:
     caFile: /etc/prom-certs/root-cert.pem
     certFile: /etc/prom-certs/cert-chain.pem
     keyFile: /etc/prom-certs/key.pem
     insecureSkipVerify: true
+  {{- else }}
+  scheme: http
   {{- end }}
 
 bb-common:

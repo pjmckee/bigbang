@@ -1,0 +1,106 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/helm-unittest/helm-unittest/main/schema/helm-testsuite.json
+suite: Package - ECK Operator - Metrics Protocol
+templates:
+  - templates/eck-operator/values.yaml
+set:
+  packages.eckOperator.enabled: true
+  packages.istiod.enabled: true
+  packages.monitoring.enabled: true
+postRenderer:
+  cmd: sh
+  args:
+    - -c
+    - yq '.stringData.defaults | from_yaml'
+tests:
+  - it: uses HTTP for ambient metrics without sidecar certificates
+    asserts:
+      - equal:
+          path: serviceMonitor.enabled
+          value: true
+      - equal:
+          path: serviceMonitor.scheme
+          value: http
+      - notExists:
+          path: serviceMonitor.tlsConfig
+
+  - it: uses HTTP when ztunnel enables ambient mode
+    set:
+      istio.ambient.enabled: false
+      packages.ztunnel.enabled: true
+    asserts:
+      - equal:
+          path: serviceMonitor.scheme
+          value: http
+      - notExists:
+          path: serviceMonitor.tlsConfig
+
+  - it: retains HTTPS and client certificates for strict sidecar mTLS
+    set:
+      istio.ambient.enabled: false
+    asserts:
+      - equal:
+          path: serviceMonitor.scheme
+          value: https
+      - equal:
+          path: serviceMonitor.tlsConfig
+          value:
+            caFile: /etc/prom-certs/root-cert.pem
+            certFile: /etc/prom-certs/cert-chain.pem
+            keyFile: /etc/prom-certs/key.pem
+            insecureSkipVerify: true
+
+  - it: uses HTTP when sidecar mTLS is permissive
+    set:
+      istio.ambient.enabled: false
+      packages.eckOperator.values.bb-common.istio.mtls.mode: PERMISSIVE
+    asserts:
+      - equal:
+          path: serviceMonitor.scheme
+          value: http
+      - notExists:
+          path: serviceMonitor.tlsConfig
+
+  - it: uses HTTP when sidecar injection is disabled
+    set:
+      istio.ambient.enabled: false
+      packages.eckOperator.istio.injection: disabled
+    asserts:
+      - equal:
+          path: serviceMonitor.scheme
+          value: http
+
+  - it: uses HTTP without Istio
+    set:
+      istio.ambient.enabled: false
+      packages.istiod.enabled: false
+    asserts:
+      - equal:
+          path: serviceMonitor.scheme
+          value: http
+      - notExists:
+          path: serviceMonitor.tlsConfig
+
+  - it: keeps metrics scraping disabled when monitoring is disabled
+    set:
+      packages.monitoring.enabled: false
+    asserts:
+      - equal:
+          path: serviceMonitor.enabled
+          value: false
+
+  - it: preserves explicit native metrics TLS configuration in overlays
+    postRenderer:
+      cmd: sh
+      args:
+        - -c
+        - yq '(.stringData.defaults | from_yaml) * (.stringData.overlays | from_yaml)'
+    set:
+      packages.eckOperator.values.serviceMonitor.scheme: https
+      packages.eckOperator.values.serviceMonitor.tlsConfig.caFile: /etc/eck-metrics/ca.crt
+    asserts:
+      - equal:
+          path: serviceMonitor.scheme
+          value: https
+      - equal:
+          path: serviceMonitor.tlsConfig.caFile
+          value: /etc/eck-metrics/ca.crt
