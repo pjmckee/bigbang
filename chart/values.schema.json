@@ -254,19 +254,17 @@
         "enabled": {
           "type": "boolean"
         },
-        "controlPlaneCidr": {
-          "type": "string"
+        "egress": {
+          "type": "object"
         },
-        "nodeCidr": {
-          "type": "string"
-        },
-        "vpcCidr": {
-          "type": "string"
+        "ingress": {
+          "type": "object"
         }
       },
       "required": [
         "enabled"
-      ]
+      ],
+      "additionalProperties": false
     },
     "routes": {
       "type": "object",
