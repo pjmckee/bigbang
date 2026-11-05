@@ -648,11 +648,11 @@ packages:
     git:
       repo: https://repo1.dso.mil/big-bang/product/packages/policy.git
       path: "./chart"
-      tag: "3.23.1-bb.4"
+      tag: "3.23.1-bb.5"
     helmRepo:
       repoName: "registry1"
       chartName: "gatekeeper"
-      tag: "3.23.1-bb.4"
+      tag: "3.23.1-bb.5"
 
     # -- Flux reconciliation overrides specifically for the OPA Gatekeeper Package
     flux:
