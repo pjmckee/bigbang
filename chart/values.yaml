@@ -1550,11 +1550,11 @@ packages:
     git:
       repo: https://repo1.dso.mil/big-bang/product/packages/minio-operator.git
       path: "./chart"
-      tag: "7.1.1-bb.13"
+      tag: "7.1.1-bb.14"
     helmRepo:
       repoName: "registry1"
       chartName: "minio-operator"
-      tag: "7.1.1-bb.13"
+      tag: "7.1.1-bb.14"
 
     # -- Flux reconciliation overrides specifically for the Minio Operator Package
     flux: {}
