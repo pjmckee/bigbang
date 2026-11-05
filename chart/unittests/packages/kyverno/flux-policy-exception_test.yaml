@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/helm-unittest/helm-unittest/main/schema/helm-testsuite.json
+suite: Package - Kyverno Policies - Flux Exception
+postRenderer:
+  cmd: "sh"
+  args:
+    - "-c"
+    - "yq eval 'select(.kind == \"Secret\" and (.metadata.name | test(\"kyverno-policies-values$\"))) | .stringData.defaults' - | yq eval '.'"
+tests:
+  - it: should include the flux policy exception
+    set:
+      packages.kyvernoPolicies.enabled: true
+    asserts:
+      - exists:
+          path: additionalPolicyExceptions.flux-controllers.spec

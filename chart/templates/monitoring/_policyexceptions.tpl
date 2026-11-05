@@ -16,21 +16,5 @@ monitoring-node-exporter:
       - name: monitoring-node-exporter
         expression: >-
           (object.metadata.namespace == 'monitoring' && object.metadata.?name.orValue(object.metadata.?generateName.orValue('')).startsWith('monitoring-monitoring-prometheus-node-exporter'))
-# The Flux controllers (managed by the monitoring stack's flux-system namespace)
-# legitimately mount their API token.
-monitoring-flux-system:
-  spec:
-    policyRefs:
-      - name: disallow-auto-mount-service-account-token
-        kind: ValidatingPolicy
-    matchConditions:
-      - name: flux-controllers
-        expression: >-
-          (object.metadata.namespace == 'flux-system' && (
-            object.metadata.?name.orValue(object.metadata.?generateName.orValue('')).startsWith('notification-controller') ||
-            object.metadata.?name.orValue(object.metadata.?generateName.orValue('')).startsWith('helm-controller') ||
-            object.metadata.?name.orValue(object.metadata.?generateName.orValue('')).startsWith('source-controller') ||
-            object.metadata.?name.orValue(object.metadata.?generateName.orValue('')).startsWith('kustomize-controller')
-          ))
 {{- end }}
 {{- end -}}
