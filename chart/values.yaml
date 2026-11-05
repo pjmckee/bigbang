@@ -922,11 +922,11 @@ packages:
     git:
       repo: https://repo1.dso.mil/big-bang/product/packages/fluentbit.git
       path: "./chart"
-      tag: "0.58.3-bb.2"
+      tag: "0.58.3-bb.3"
     helmRepo:
       repoName: "registry1"
       chartName: "fluentbit"
-      tag: "0.58.3-bb.2"
+      tag: "0.58.3-bb.3"
 
     # -- Flux reconciliation overrides specifically for the Fluent-Bit Package
     flux: {}
