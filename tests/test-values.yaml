@@ -1322,6 +1322,29 @@ packages:
       mattermostEnvs:
         MM_EMAILSETTINGS_SENDEMAILNOTIFICATIONS: "false"
         MM_PLUGINSETTINGS_PLUGINSTATES: '{"com.mattermost.calls":{"Enable":false}}'
+      networkPolicies:
+        egress:
+          from:
+            mattermost:
+              to:
+                cidr:
+                  172.30.0.0/16:3900: true
+            script-test:
+              podSelector:
+                matchLabels:
+                  helm-test: enabled
+              to:
+                definition:
+                  kubeAPI: true
+      fileStore:
+        url: "garage:3900"
+        bucket: "mattermost"
+        disableSSL: true
+        forcePathStyle: true
+        credentials:
+          create: true
+          accessKey: "GKbb0000000000000000000000"
+          secretKey: "bb00000000000000000000000000000000000000000000000000000000000000"
       monitoring:
         enabled: true
       postgresql:
@@ -1332,42 +1355,17 @@ packages:
           cpu: 100m
           memory: 128Mi
         limits: {}
-      minio:
-        upstream:
-          tenant:
-            pools:
-            - name: pool-0
-              labels:
-                app: minio
-                app.kubernetes.io/name: minio
-              servers: 1
-              volumesPerServer: 4
-              size: 256Mi
-              resources:
-                requests:
-                  cpu: 250m
-                  memory: 1Gi
-                limits:
-                  cpu: 250m
-                  memory: 2Gi
-              securityContext:
-                runAsUser: 1001
-                runAsGroup: 1001
-                fsGroup: 1001
-                fsGroupChangePolicy: "OnRootMismatch"
-                runAsNonRoot: true
-              containerSecurityContext:
-                runAsUser: 1001
-                runAsGroup: 1001
-                runAsNonRoot: true
-                capabilities:
-                  drop:
-                  - ALL
       bbtests:
         enabled: true
         cypress:
           envs:
             CYPRESS_BLOCK_HOSTS: '["www.gstatic.com","clientservices.googleapis.com","accounts.google.com","www.google.com","android.clients.google.com","content-autofill.googleapis.com","update.googleapis.com","passwordsleakcheck-pa.googleapis.com","safebrowsing.googleapis.com"]'
+            cypress_s3_endpoint: "http://garage:3900"
+        scripts:
+          envs:
+            MM_S3_ENDPOINT: "http://garage:3900"
+            MM_S3_ACCESS_KEY: "GKbb0000000000000000000000"
+            MM_S3_SECRET_KEY: "bb00000000000000000000000000000000000000000000000000000000000000"
 
   velero:
     enabled: false
