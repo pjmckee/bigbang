@@ -1,0 +1,4 @@
+{{- include "bigbang.normalizePackageAliases" . -}}
+{{- if and (eq .Values.packages.kasten.sourceType "git") (not .Values.offline) .Values.packages.kasten.enabled }}
+{{- include "bigbang.gitRepository" (dict "name" "kasten" "gitCredsName" "kasten" "git" .Values.packages.kasten.git "component" "cluster-utilities" "root" .) }}
+{{- end }}

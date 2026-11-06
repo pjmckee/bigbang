@@ -226,6 +226,58 @@ tests:
   - hasDocuments:
       count: 0
 
+- it: should render kasten HelmRelease when enabled
+  set:
+    packages:
+      kasten:
+        enabled: true
+  template: kasten/helmrelease.yaml
+  asserts:
+  - isKind:
+      of: HelmRelease
+  - equal:
+      path: metadata.name
+      value: kasten
+
+- it: should not render kasten HelmRelease when disabled
+  set:
+    packages:
+      kasten:
+        enabled: false
+  template: kasten/helmrelease.yaml
+  asserts:
+  - hasDocuments:
+      count: 0
+
+- it: should render helmRepo sourceRef for kasten when sourceType is helmRepo
+  set:
+    packages:
+      kasten:
+        enabled: true
+        sourceType: helmRepo
+  template: kasten/helmrelease.yaml
+  asserts:
+  - equal:
+      path: spec.chart.spec.sourceRef.kind
+      value: HelmRepository
+  - equal:
+      path: spec.chart.spec.chart
+      value: kasten
+  - equal:
+      path: spec.chart.spec.version
+      value: 9.0.10-bb.0
+
+- it: should render correct secret name in valuesFrom for kasten
+  set:
+    packages:
+      kasten:
+        enabled: true
+  template: kasten/helmrelease.yaml
+  asserts:
+  - matchRegex:
+      path: spec.valuesFrom[0].name
+      pattern: ".*-kasten-values$"
+
 - it: should render argocd HelmRelease when enabled
   set:
     packages:

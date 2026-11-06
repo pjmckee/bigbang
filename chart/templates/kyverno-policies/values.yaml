@@ -20,6 +20,7 @@ additionalPolicyExceptions:
   {{- include "bigbang.kyvernoPolicyExceptions.twistlock" . | nindent 2 }}
   {{- include "bigbang.kyvernoPolicyExceptions.fluentbit" . | nindent 2 }}
   {{- include "bigbang.kyvernoPolicyExceptions.velero" . | nindent 2 }}
+  {{- include "bigbang.kyvernoPolicyExceptions.kasten" . | nindent 2 }}
   {{- include "bigbang.kyvernoPolicyExceptions.gitlab" . | nindent 2 }}
   {{- include "bigbang.kyvernoPolicyExceptions.gitlabRunner" . | nindent 2 }}
   {{- include "bigbang.kyvernoPolicyExceptions.mimir" . | nindent 2 }}

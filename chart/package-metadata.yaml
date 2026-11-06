@@ -170,6 +170,11 @@ packages:
     category: addon
     legacyPath: addons.headlamp
     templateDirectory: headlamp
+  kasten:
+    displayName: Kasten
+    category: addon
+    legacyPath: addons.kasten
+    templateDirectory: kasten
   keycloak:
     displayName: Keycloak
     category: addon

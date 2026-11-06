@@ -1,0 +1,308 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/helm-unittest/helm-unittest/main/schema/helm-testsuite.json
+suite: Package - Kasten - Values Tests
+templates:
+  - templates/kasten/values.yaml
+tests:
+  - it: should not render the values secret when disabled
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should pass the domain to the package defaults as global.domain
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData.defaults' - | yq eval '.'"
+    set:
+      packages.kasten.enabled: true
+    asserts:
+      - equal:
+          path: global.domain
+          value: dev.bigbang.mil
+      - notExists:
+          path: domain
+      - notExists:
+          path: networkPolicies
+      - notExists:
+          path: routes
+      - notExists:
+          path: istio
+
+  - it: should nest network policies, istio, and routes under bb-common in the common values
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData.common' - | yq eval '.'"
+    set:
+      packages.kasten.enabled: true
+      packages.monitoring.enabled: true
+    asserts:
+      - exists:
+          path: bb-common.istio
+      - equal:
+          path: bb-common.networkPolicies.ingress.to["k10:[8000,8001,8002,8003]"].from.k8s["monitoring-monitoring-kube-prometheus@monitoring/prometheus"]
+          value: true
+      - equal:
+          path: bb-common.networkPolicies.egress.from["*"].to.definition.kubeAPI
+          value: true
+      - equal:
+          path: bb-common.networkPolicies.egress.from["*"].to.definition["storage-subnets"]
+          value: true
+      - exists:
+          path: bb-common.routes.inbound.kasten
+      - notExists:
+          path: networkPolicies
+      - notExists:
+          path: istio
+
+  - it: should not allow Prometheus ingress when monitoring is disabled
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData.common' - | yq eval '.'"
+    set:
+      packages.kasten.enabled: true
+      packages.monitoring.enabled: false
+    asserts:
+      - equal:
+          path: bb-common.networkPolicies.ingress.to["k10:[8000,8001,8002,8003]"].from.k8s["monitoring-monitoring-kube-prometheus@monitoring/prometheus"]
+          value: false
+
+  - it: should expose the dashboard at kasten.<domain> and redirect to the release path
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData.common' - | yq eval '.'"
+    set:
+      packages.kasten.enabled: true
+      domain: example.mil
+    asserts:
+      - equal:
+          path: bb-common.routes.inbound.kasten.enabled
+          value: true
+      - equal:
+          path: bb-common.routes.inbound.kasten.hosts[0]
+          value: kasten.example.mil
+      - equal:
+          path: bb-common.routes.inbound.kasten.gateways[0]
+          value: istio-gateway/public-ingressgateway
+      - equal:
+          path: bb-common.routes.inbound.kasten.http[0].redirect.uri
+          value: /k10/
+
+  - it: should follow a releaseName override in the dashboard redirect and test path
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData' - | yq eval '{\"common\": (.common | from_yaml), \"defaults\": (.defaults | from_yaml)}'"
+    set:
+      packages.kasten.enabled: true
+      packages.kasten.releaseName: kasten
+    asserts:
+      - equal:
+          path: common.bb-common.routes.inbound.kasten.http[0].redirect.uri
+          value: /kasten/
+      - equal:
+          path: defaults.bbtests.scripts.envs.DASHBOARD_PATH
+          value: kasten
+
+  - it: should not create the dashboard route when Istio is disabled
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData.common' - | yq eval '.'"
+    set:
+      packages.kasten.enabled: true
+      packages.istiod.enabled: false
+    asserts:
+      - equal:
+          path: bb-common.routes.inbound.kasten.enabled
+          value: false
+
+  - it: should disable the upstream NetworkPolicies when Big Bang NetworkPolicies are enabled
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData.defaults' - | yq eval '.'"
+    set:
+      packages.kasten.enabled: true
+      networkPolicies.enabled: true
+    asserts:
+      - equal:
+          path: upstream.networkPolicy.create
+          value: false
+      - equal:
+          path: upstream.prometheus.networkPolicy.enabled
+          value: false
+
+  - it: should keep the upstream NetworkPolicies when Big Bang NetworkPolicies are disabled
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData.defaults' - | yq eval '.'"
+    set:
+      packages.kasten.enabled: true
+      networkPolicies.enabled: false
+      istio.ambient.enabled: false
+    asserts:
+      - equal:
+          path: upstream.networkPolicy.create
+          value: true
+      - equal:
+          path: upstream.prometheus.networkPolicy.enabled
+          value: true
+
+  - it: should keep the upstream NetworkPolicies when the package turns bb-common NetworkPolicies off
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData.defaults' - | yq eval '.'"
+    set:
+      packages.kasten.enabled: true
+      packages.kasten.values.bb-common.networkPolicies.enabled: false
+    asserts:
+      - equal:
+          path: upstream.networkPolicy.create
+          value: true
+
+  - it: should use Kubernetes token authentication when SSO is disabled
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData.defaults' - | yq eval '.'"
+    set:
+      packages.kasten.enabled: true
+    asserts:
+      - equal:
+          path: upstream.auth.tokenAuth.enabled
+          value: true
+      - notExists:
+          path: upstream.auth.oidcAuth
+
+  - it: should configure OIDC, SSO egress, and the SSO ServiceEntry when SSO is enabled
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData' - | yq eval '{\"common\": (.common | from_yaml), \"defaults\": (.defaults | from_yaml)}'"
+    set:
+      packages.kasten.enabled: true
+      packages.kasten.sso.enabled: true
+      packages.kasten.sso.client_id: kasten-client
+      packages.kasten.sso.client_secret: kasten-secret
+      sso.url: https://login.example.mil/auth/realms/test
+    asserts:
+      - equal:
+          path: defaults.upstream.auth.tokenAuth.enabled
+          value: false
+      - equal:
+          path: defaults.upstream.auth.oidcAuth.enabled
+          value: true
+      - equal:
+          path: defaults.upstream.auth.oidcAuth.providerURL
+          value: https://login.example.mil/auth/realms/test
+      - equal:
+          path: defaults.upstream.auth.oidcAuth.clientID
+          value: kasten-client
+      - equal:
+          path: defaults.upstream.auth.oidcAuth.redirectURL
+          value: https://kasten.dev.bigbang.mil
+      - equal:
+          path: common.bb-common.networkPolicies.egress.from.auth-svc.to.definition.sso
+          value: true
+      - equal:
+          path: common.bb-common.routes.outbound.sso.hosts[0]
+          value: login.example.mil
+
+  - it: should enable monitoring and Grafana dashboards when monitoring and Grafana are enabled
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData.defaults' - | yq eval '.'"
+    set:
+      packages.kasten.enabled: true
+      packages.monitoring.enabled: true
+      packages.grafana.enabled: true
+    asserts:
+      - equal:
+          path: monitoring.enabled
+          value: true
+      - equal:
+          path: upstream.grafana.dashboards.enabled
+          value: true
+      - equal:
+          path: upstream.grafana.link
+          value: https://grafana.dev.bigbang.mil
+
+  - it: should disable monitoring and dashboards when no metrics scraper is enabled
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData.defaults' - | yq eval '.'"
+    set:
+      packages.kasten.enabled: true
+      packages.monitoring.enabled: false
+      packages.alloy.enabled: false
+    asserts:
+      - equal:
+          path: monitoring.enabled
+          value: false
+      - equal:
+          path: upstream.grafana.dashboards.enabled
+          value: false
+
+  - it: should scrape with Istio sidecar certificates in sidecar mode
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData.defaults' - | yq eval '.'"
+    set:
+      packages.kasten.enabled: true
+      istio.ambient.enabled: false
+    asserts:
+      - equal:
+          path: monitoring.serviceMonitor.scheme
+          value: https
+      - equal:
+          path: monitoring.serviceMonitor.tlsConfig.caFile
+          value: /etc/prom-certs/root-cert.pem
+
+  - it: should scrape over plain HTTP in ambient mode
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData.defaults' - | yq eval '.'"
+    set:
+      packages.kasten.enabled: true
+      istio.ambient.enabled: true
+    asserts:
+      - notExists:
+          path: monitoring.serviceMonitor
+
+  - it: should pass the global image pull policy to Kasten
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData.defaults' - | yq eval '.'"
+    set:
+      packages.kasten.enabled: true
+      imagePullPolicy: Always
+    asserts:
+      - equal:
+          path: upstream.global.image.pullPolicy
+          value: Always

@@ -30,6 +30,7 @@ templates:
   - templates/thanos/values.yaml
   - templates/vault/values.yaml
   - templates/velero/values.yaml
+  - templates/kasten/values.yaml
   - templates/minio-operator/values.yaml
 tests:
   - it: enables authorization policies when globally enabled
