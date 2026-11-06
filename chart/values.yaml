@@ -1432,11 +1432,11 @@ packages:
     git:
       repo: https://repo1.dso.mil/big-bang/product/packages/cert-manager.git
       path: "./chart"
-      tag: "v1.21.3-bb.2"
+      tag: "v1.21.3-bb.3"
     helmRepo:
       repoName: "registry1"
       chartName: "cert-manager"
-      tag: "v1.21.3-bb.2"
+      tag: "v1.21.3-bb.3"
 
     # -- Flux reconciliation overrides specifically for cert-manager
     flux: {}
