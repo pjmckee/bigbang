@@ -1848,11 +1848,11 @@ packages:
     git:
       repo: https://repo1.dso.mil/big-bang/product/packages/fortify.git
       path: "./chart"
-      tag: "26.2.0-bb.7"
+      tag: "26.2.0-bb.8"
     helmRepo:
       repoName: "registry1"
       chartName: "fortify-ssc"
-      tag: "26.2.0-bb.7"
+      tag: "26.2.0-bb.8"
 
     # -- Flux reconciliation overrides specifically for the Fortify Package
     flux: {}
