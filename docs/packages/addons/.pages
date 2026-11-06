@@ -8,6 +8,7 @@ nav:
   - "GitLab": gitlab.md
   - "Harbor": harbor.md
   - "Headlamp": headlamp.md
+  - "Kasten": kasten.md
   - "Keycloak": keycloak.md
   - "Mattermost": mattermost.md
   - "Metrics Server": metricserver.md

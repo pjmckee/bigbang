@@ -26,6 +26,10 @@ mattermost:
     - "mattermostOperator"
     - "minioOperator"
     - "elasticsearchKibana"
+kasten:
+  dependencies:
+    - "minio"
+    - "minioOperator"
 velero:
   dependencies:
     - "minio"

@@ -1293,6 +1293,7 @@ packages:
         tenant:
           buckets:
           - name: velero
+          - name: kasten
           pools:
           - name: pool-0
             servers: 1
@@ -1438,6 +1439,31 @@ packages:
       cleanUpCRDs: true
       bbtests:
         enabled: true
+
+  kasten:
+    enabled: false
+    values:
+      # Minio is only enabled for velero and kasten in our test-values so including the netpol required for it here as well
+      bb-common:
+        networkPolicies:
+          egress:
+            from:
+              "*":
+                to:
+                  k8s:
+                    minio/minio-instance:9000:
+                      enabled: true
+                      podSelector:
+                        matchLabels:
+                          v1.min.io/tenant: minio-minio-minio-instance
+      bbtests:
+        enabled: true
+        scripts:
+          envs:
+            S3_ENDPOINT: http://minio.minio.svc.cluster.local
+            S3_BUCKET: kasten
+            S3_ACCESS_KEY: minio
+            S3_SECRET_KEY: minio123
 
   keycloak:
     enabled: false

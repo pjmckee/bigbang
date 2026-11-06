@@ -15,6 +15,7 @@ Use the integration guide for Big Bang-specific behavior. Use the package reposi
 | GitLab Runner | `packages.gitlabRunner` | [Guide](gitlab.md) | [Repository](https://repo1.dso.mil/big-bang/product/packages/gitlab-runner) |
 | Harbor | `packages.harbor` | [Guide](harbor.md) | [Repository](https://repo1.dso.mil/big-bang/product/packages/harbor) |
 | Headlamp | `packages.headlamp` | [Guide](headlamp.md) | [Repository](https://repo1.dso.mil/big-bang/product/packages/headlamp) |
+| Kasten | `packages.kasten` | [Guide](kasten.md) | [Repository](https://repo1.dso.mil/big-bang/product/packages/kasten) |
 | Keycloak | `packages.keycloak` | [Guide](keycloak.md) | [Repository](https://repo1.dso.mil/big-bang/product/packages/keycloak) |
 | Mattermost | `packages.mattermost` | [Guide](mattermost.md) | [Repository](https://repo1.dso.mil/big-bang/product/packages/mattermost) |
 | Mattermost Operator | `packages.mattermostOperator` | [Guide](mattermost.md) | [Repository](https://repo1.dso.mil/big-bang/product/packages/mattermost-operator) |
