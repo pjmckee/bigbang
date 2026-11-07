@@ -19,6 +19,12 @@ packages:
 
 Kasten also needs:
 
+- **Nodes whose CPUs expose the x86-64-v3 instruction set** (AVX2, BMI1/2, FMA, F16C, LZCNT, MOVBE). The Iron Bank
+  Kasten images are built on UBI 10, whose glibc refuses to start on older CPUs with
+  `Fatal glibc error: CPU does not support x86-64-v3`. Check virtual machines too: some hypervisor CPU models
+  (for example QEMU/KVM `kvm64` or `x86-64-v2`, VMware EVC baselines below Haswell, VirtualBox before 7.2) hide FMA or
+  F16C even when the host CPU has them. On a node, `/lib64/ld-linux-x86-64.so.2 --help` must list
+  `x86-64-v3 (supported, searched)`.
 - A default StorageClass for its own PVCs (about 70 GiB by default; see [Storage](#storage)).
 - A CSI driver with a `VolumeSnapshotClass` if you want volume snapshots.
 - A location profile (object storage or NFS) if you want backups to leave the cluster.
