@@ -38,7 +38,7 @@ monitoring:
 networkPolicies:
   ingress:
     to:
-      k10:[8000,8001,8002,8003]:
+      kasten:[8000,8001,8002,8003]:
         from:
           k8s:
             alloy-alloy-metrics@alloy/alloy-metrics: {{ dig "alloyMetrics" "enabled" false .Values.packages.alloy }}

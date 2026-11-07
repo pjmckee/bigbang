@@ -42,7 +42,7 @@ tests:
       - exists:
           path: bb-common.istio
       - equal:
-          path: bb-common.networkPolicies.ingress.to["k10:[8000,8001,8002,8003]"].from.k8s["monitoring-monitoring-kube-prometheus@monitoring/prometheus"]
+          path: bb-common.networkPolicies.ingress.to["kasten:[8000,8001,8002,8003]"].from.k8s["monitoring-monitoring-kube-prometheus@monitoring/prometheus"]
           value: true
       - equal:
           path: bb-common.networkPolicies.egress.from["*"].to.definition.kubeAPI
@@ -68,7 +68,7 @@ tests:
       packages.monitoring.enabled: false
     asserts:
       - equal:
-          path: bb-common.networkPolicies.ingress.to["k10:[8000,8001,8002,8003]"].from.k8s["monitoring-monitoring-kube-prometheus@monitoring/prometheus"]
+          path: bb-common.networkPolicies.ingress.to["kasten:[8000,8001,8002,8003]"].from.k8s["monitoring-monitoring-kube-prometheus@monitoring/prometheus"]
           value: false
 
   - it: should expose the dashboard at kasten.<domain> and redirect to the release path
