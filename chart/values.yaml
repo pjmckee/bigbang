@@ -1465,11 +1465,11 @@ packages:
     git:
       repo: https://repo1.dso.mil/big-bang/product/packages/argocd.git
       path: "./chart"
-      tag: "10.11.6-bb.1"
+      tag: "10.17.1-bb.0"
     helmRepo:
       repoName: "registry1"
       chartName: "argocd"
-      tag: "10.11.6-bb.1"
+      tag: "10.17.1-bb.0"
     # -- Flux reconciliation overrides specifically for the ArgoCD Package
     flux: {}
 
