@@ -1,5 +1,11 @@
 # Package Development
 
+For the current end-to-end process, see the [package development guide](../../packages/package-development/index.md).
+Packages consume unmodified upstream charts as dependencies and use `bb-common`
+as a regular subchart for shared security and networking resources, following
+[ADR 12](../adrs/0012-standard-package-architecture.md) and
+[ADR 14](../adrs/0014-consume-bb-common-as-a-helm-subchart.md).
+
 Package is the term we use for an application that has been prepared to be deployed with the Big Bang helm chart. Big Bang Packages are wrappers around Helm charts. All of the pertinent information should be included in the chart/values.yaml for configuration of the Package. These values are then available to be overridden in the Big Bang chart/values.yaml file. The goal of these Packages is to take something that might be very complex and simplify it for consumers of Big Bang. Rational and safe defaults should be used where possible while also allowing for overriding values when fine-grained control is needed. As much as possible, test after each step so that the errors don't pile up; "code a little, test a little." The steps are provided in the following:
 
 1. Create a repository under the appropriate group (e.g., Security Tools, Developer Tools, Collaboration Tools) in [Repo1](https://repo1.dso.mil/big-bang/apps).
@@ -17,52 +23,50 @@ Package is the term we use for an application that has been prepared to be deplo
         helm create name-of-your-application
         ```
 
-    <!-- TODO: Update this for the passthough pattern -->
-    b. If there is an existing upstream chart, we will use it and modify it. Essentially we create a "fork" of the upstream code. Use kpt to import the helm chart code into your repository. Note that kpt is not used to keep the Package code in sync with the upstream chart. It is a one time pull just to document where the upstream chart code came from. Kpt will generate a Kptfile that has the details. Do not manually create the "chart" directory.  The kpt command will create it. Here is an example from when Gitlab Package was created. It is a good idea to push a commit "initial upstream chart with no changes" so you can refer back to the original code while you are developing.
+    b. If there is an existing upstream chart, create a passthrough wrapper chart
+    with the unmodified upstream chart as a dependency, normally aliased as
+    `upstream`. Put Big Bang-required upstream overrides under `upstream` in
+    `chart/values.yaml`. See [Upstream Integration](package-integration/upstream.md#helm-chart)
+    for the `Chart.yaml` example.
 
-        ```shell
-        kpt pkg get https://gitlab.com/gitlab-org/charts/gitlab.git@v4.8.0 chart
-        ```
+    Add `bb-common` as a regular subchart and configure its values under
+    `bb-common`; do not add thin templates calling its legacy render interfaces.
+    See [bb-common Subchart Integration](package-integration/bb-common.md).
 
 4. Run a helm dependency update that will download any external sub-chart dependencies. Commit any *.tgz files that are downloaded into the "charts" directory. The reason for doing this is that BigBang Packages must be able to be installed in an air-gap without any internet connectivity.
 
     ```shell
-    helm dependency update
+    helm dependency update ./chart
     ```
 
 5. Edit the Chart.yaml and set the chart ```version:``` number to be compliant with the charter versioning which is {UpstreamChartVersion}-bb.{BigBangVersion}. Note that the chart version is not the same thing as the application version. If this is a patch to an existing Package chart then increment the {BigBangVersion}. Here is an example from Gitlab Runner.
 
     ```yaml
-    apiVersion: v1
+    apiVersion: v2
     name: gitlab-runner
     version: 0.19.2-bb.3
     appVersion: 13.2.2
     description: GitLab Runner
     ```
 
-6. In the values.yaml replace public upstream images with IronBank hardened images. The image version should be compatible with the chart version. Here is a command to identify the images that need to be changed.
+6. In `chart/values.yaml`, override upstream images with compatible Iron Bank images under the upstream chart's values scope, normally `upstream`. See the [image override example](../../packages/package-development/index.md) in the package development guide. Here is a command to identify the images that need to be changed.
 
     ```shell
     # list images
     helm template <releasename> ./chart -n <namespace> -f chart/values.yaml | grep image:
     ```
 
-    Add the "imagePullSecrets" tag if not already there.  You can still test without the private-registry secret existing if your k8s cluster is configured with the pull credentials. Here is an example from Gitlab Package.
+    Configure the upstream chart's image pull secret reference to use `private-registry`.
 
-    ```yaml
-    registry:
-    enabled: true
-    host: "registry.dev.bigbang.mil"
-    image:
-        repository: registry1.dso.mil/ironbank/gitlab/gitlab/gitlab-container-registry
-        tag: 13.7.2
-        pullSecrets:
-        - name: private-registry
-    ```
+7. Configure application ingress through `bb-common.routes.inbound`. The
+subchart renders the VirtualService and related resources; see
+[Service Mesh Integration](package-integration/bb-common.md#2-service-mesh-integration).
 
-7. Add a VirtualService if your application has a back-end API or a front-end GUI. Create the VirtualService in the sub-directory  "chart/templates/bigbang/VirtualService.yaml". You will need to manually create the "bigbang" directory. It is convenient to copy VirtualService code from one of the other Packages and then modify it. You should be able to load the application in your browser if all the configuration is correct.
-
-8. Add NetworkPolices templates in the sub-directory "chart/templates/bigbang/networkpolicies/*.yaml." The intent is to lock down all ingress and egress traffic except for what is required for the application to function properly. Start with a deny-all policy and then add additional policies to open traffic as needed. Refer to the other Packages code for examples. The [Gitlab package](https://repo1.dso.mil/big-bang/product/packages/gitlab/-/tree/main/chart/templates/bigbang/networkpolicies) is a good/complete example.
+8. Configure required traffic through `bb-common.networkPolicies`, including
+the service-account identities needed for generated authorization policies.
+See [Network Policies](package-integration/bb-common.md#3-network-policies) and
+[Authorization Policies](package-integration/bb-common.md#4-authorization-policies).
+Keep package-specific templates only for requirements these values cannot express.
 
 9. Add a Continuous Integration (CI) pipeline to the Package. A Package should be able to be deployed by itself, independently from the Big Bang chart. The Package pipeline takes advantage of this to run a Package pipeline test. The package testing is done with a helm test library. Reference the [pipeline documentation](https://repo1.dso.mil/big-bang/pipeline-templates/pipeline-templates#using-the-infrastructure-in-your-package-ci-gitlab-pipeline) for how to create a pipeline and also [detailed instructions](https://repo1.dso.mil/big-bang/apps/library-charts/gluon/-/blob/master/docs/bb-tests.md) in the gluon library. Instructions are not repeated here.
 
@@ -96,12 +100,15 @@ Package is the term we use for an application that has been prepared to be deplo
 
     ```plaintext
     ├── chart/
-        └── templates/
+        ├── Chart.yaml
+        ├── Chart.lock
+        ├── values.yaml
+        ├── charts/
+          ├── bb-common-*.tgz
+          └── upstream-chart-*.tgz
+        ├── templates/
           └── bigbang/
-              ├── networkpolicies/
-                ├── egress-*.yaml
-                └── ingress-*.yaml
-              └── virtualservice.yaml
+              └── package-specific-resources.yaml
         ├── tests/
           ├── cypress/
           └── scripts/

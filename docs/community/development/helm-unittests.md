@@ -42,7 +42,7 @@ helm unittest chart -f "unittests/schema/*_test.yaml"
 helm unittest chart -f "unittests/schema/umbrella_test.yaml"
 
 # Run template helper tests
-helm unittest chart -f "unittests/template:*_test.yaml"
+helm unittest chart -f "unittests/templates/*_test.yaml"
 ```
 
 ### Debugging Tests
@@ -100,7 +100,7 @@ tests:
 
 ### Template Helper Tests
 
-Located in [chart/unittests/](../../../chart/unittests/), these tests validate custom Helm template functions defined in `_helpers.tpl`.
+Located in [chart/unittests/templates/](../../../chart/unittests/templates/), these tests validate custom Helm template functions defined in `_helpers.tpl`.
 
 Template helper tests ensure that custom template functions produce correct output across various input scenarios. For detailed information on Big Bang's template self-testing framework and how to write tests for custom template helpers, see the [Template Self-testing Guide](self-testing.md).
 

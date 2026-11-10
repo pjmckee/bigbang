@@ -19,11 +19,10 @@ Package is the term we use for an application that has been prepared to be deplo
         ```
         Create `chart/Chart.yaml` with the upstream chart as a dependency:
         ```yaml
-        apiVersion: v1
+        apiVersion: v2
         version: 6.9.0-bb.0
         appVersion: 6.9.0
         name: your-package-name
-        engine: gotpl
         description: Your Package Helm chart for Kubernetes
         dependencies:
           - name: upstream-chart-name
@@ -49,7 +48,7 @@ Package is the term we use for an application that has been prepared to be deplo
     ```
 5. Edit the Chart.yaml and set the chart `version:` number to be compliant with the charter versioning which is {UpstreamChartVersion}-bb.{BigBangVersion}. Note that the chart version is not the same thing as the application version. If this is a patch to an existing Package chart then increment the {BigBangVersion}. Here is an example from Gitlab Runner.
     ```yaml
-    apiVersion: v1
+    apiVersion: v2
     name: gitlab-runner
     version: 0.19.2-bb.3
     appVersion: 13.2.2
@@ -297,7 +296,7 @@ In some cases, you may need to convert a Package that was initially developed us
     ```
 2. **Run `helm dependency update`** to fetch the upstream chart and commit the resulting `.tgz` files in `chart/charts/`.
 3. **Transfer customizations**: Move any custom values you previously used to override the upstream chart into the `upstream` key in `chart/values.yaml`. Only include new default overrides under the `upstream` key. Do not copy default values from the upstream chart.
-4. **Update templates**: Move any custom Kubernetes manifests (e.g., network policies, VirtualService) into `chart/templates/bigbang/` as needed.
+4. **Update integrations**: Add `bb-common` as a regular subchart and move supported network policies and routes into its `bb-common` values. Remove templates for resources now rendered by the subchart. Retain package-specific templates in `chart/templates/bigbang/` only for requirements that upstream values and `bb-common` cannot express; see the [bb-common integration guide](../../community/development/package-integration/bb-common.md).
 5. **Remove upstream templates and files**: Remove any templates that were part of the upstream chart and are now handled by the passthrough chart. Remove any unnecessary files that were part of the `kpt` structure.
 5. **Test the new passthrough chart** by templating and deploying with Helm to ensure all overrides and dependencies work as expected.
 6. **Update documentation** to reflect the new chart structure and usage.

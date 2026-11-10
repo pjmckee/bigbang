@@ -103,21 +103,20 @@ packages:
       # -- S3 compatible endpoint to use for connection information.
       # examples: "s3.amazonaws.com" "s3.us-gov-west-1.amazonaws.com" "minio.minio.svc.cluster.local:9000"
       # Note: tempo does not require protocol prefix for URL.
-      endpoint: ""
+      endpoint: "s3.us-gov-west-1.amazonaws.com"
 
       # -- S3 compatible region to use for connection information.
-      region: ""
+      region: "us-gov-west-1"
 
       # -- Access key for connecting to object storage endpoint.
-      accessKey: ""
+      accessKey: "ACCESS_KEY"
 
       # -- Secret key for connecting to object storage endpoint.
       # Unencoded string data. This should be placed in the secret values and then encrypted
-      accessSecret: ""
+      accessSecret: "SECRET_KEY"
 
       # -- Bucket Names for Tempo
-      # examples: "tempo-traces"
-      bucket: ""
+      bucket: "BUCKET_NAME"
 
       # -- Whether or not objectStorage connection should require HTTPS, if connecting to in-cluster object
       # storage on port 80/9000 set this value to true.

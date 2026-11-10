@@ -17,6 +17,9 @@ The ALG stack is the Grafana family consisting of:
 - **Loki**: The main service responsible for storing logs and processing queries
 - **Grafana**: A front-end web interface for querying and displaying logs
 
+Big Bang enables Alloy log collection, Loki, and Grafana by default. Fluent Bit
+and the Elasticsearch/Kibana stack are optional and disabled by default.
+
 ### EFK Stack
 
 The EFK stack follows the Elastic family and Fluentbit consisting of:

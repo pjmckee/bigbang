@@ -20,24 +20,39 @@ graph TB
 ### Storage
 
 Fluentbit itself does not use or require any persistent storage, however it does need hostPath mounts to the kubernetes nodes to tail and process log data. These hostPath volumes are for `/var/log/containers` to tail logs from containers running on the nodes, and `/var/log/flb-storage` which is a configurable [storage buffer](https://docs.fluentbit.io/manual/administration/buffering-and-storage) path in use for Big Bang production environments.
-This storage buffer is configurable via the following values in Big Bang:
+This storage buffer is configurable via the following umbrella values. Keep
+`storage.path` aligned with the volume mount; `config.service` replaces the
+whole service configuration, so retain any other settings you use:
 
 ```yaml
 packages:
   fluentbit:
     values:
-      storage_buffer:
-        path: /var/log/flb-storage/
+      upstream:
+        config:
+          service: |
+            [SERVICE]
+                Daemon Off
+                Flush 1
+                Log_Level info
+                Parsers_File /fluent-bit/etc/parsers.conf
+                Parsers_File /fluent-bit/etc/conf/custom_parsers.conf
+                HTTP_Server On
+                HTTP_Listen 0.0.0.0
+                HTTP_Port 2020
+                storage.path /var/log/flb-storage/
+                storage.sync normal
+                storage.backlog.mem_limit 15M
+                Health_Check On
+        extraVolumes:
+          - hostPath:
+              path: /var/log/flb-storage/
+              type: DirectoryOrCreate
+            name: flb-storage
 
-      extraVolumes:
-        - hostPath:
-            path: /var/log/flb-storage/
-            type: DirectoryOrCreate
-          name: flb-storage
-
-      extraVolumeMounts:
-        - mountPath: /var/log/flb-storage/
-          name: flb-storage
+        extraVolumeMounts:
+          - mountPath: /var/log/flb-storage/
+            name: flb-storage
 ```
 
 This storage buffer hostPath mount, in conjunction with the hostPath mount of `/var/log/containers/` used to fetch logs requires a securityContext of `privileged` to be set if SELinux is set to `Enforcing` on the kubernetes nodes. To set this securityContext for the fluentbit pods, add the following values in Big Bang:
@@ -46,8 +61,9 @@ This storage buffer hostPath mount, in conjunction with the hostPath mount of `/
 packages:
   fluentbit:
     values:
-      securityContext:
-        privileged: true
+      upstream:
+        securityContext:
+          privileged: true
 ```
 
 ## Logging
@@ -58,17 +74,18 @@ Since Fluentbit is the method for shipping cluster logs to the ECK stack, to red
 packages:
   fluentbit:
     values:
-      config:
-        inputs: |
-          [INPUT]
-              Name tail
-              Path /var/log/containers/*.log
-              Exclude_Path /var/log/containers/*fluent*.log,/var/log/containers/*gatekeeper-audit*.log
-              Parser containerd
-              Tag kube.*
-              Mem_Buf_Limit 50MB
-              Skip_Long_Lines On
-              storage.type filesystem
+      upstream:
+        config:
+          inputs: |
+            [INPUT]
+                Name tail
+                Path /var/log/containers/*.log
+                Exclude_Path /var/log/containers/*fluent*.log,/var/log/containers/*gatekeeper-audit*.log
+                Parser containerd
+                Tag kube.*
+                Mem_Buf_Limit 50MB
+                Skip_Long_Lines On
+                storage.type filesystem
 ```
 
 ## High Availability

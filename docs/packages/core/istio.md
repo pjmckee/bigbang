@@ -25,8 +25,7 @@ graph LR
   end
 
   subgraph "Logging"
-    controlplane --> fluent(Fluentbit) --> logging-ek-es-http
-    logging-ek-es-http{{Elastic Service<br />logging-ek-es-http}} --> elastic[(Elastic Storage)]
+    controlplane --> alloy(Alloy) --> loki[(Loki)]
   end
 ```
 
@@ -85,7 +84,7 @@ packages:
 
 ### Logging
 
-Within Big Bang, logs are captured by fluentbit and shipped to elastic by default.
+For cluster log collection, see [Big Bang Logging Stacks](../../concepts/logging.md).
 
 ### Monitoring
 

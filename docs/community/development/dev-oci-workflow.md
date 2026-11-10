@@ -9,7 +9,7 @@ If you want to test deployment of a package off of your dev branch, you have two
 After making your changes to a chart you will need to package it with `helm package chart`. You should see output similar to the following:
 
 ```console
-Successfully packaged chart and saved it to: /Users/me/bigbang/anchore/anchore-enterprise-4.4.1-bb.1.tgz
+Successfully packaged chart and saved it to: /Users/me/bigbang/anchore/anchore-1.19.7-bb.4.tgz
 ```
 
 Note that Helm strictly enforces the OCI name and tag to match the chart name and version (see [HIP 0006](https://github.com/helm/community/blob/main/hips/hip-0006.md#3-chart-versions--oci-reference-tags)), and artifacts will always match the above syntax.
@@ -20,7 +20,9 @@ In order to use this OCI artifact, you will need to push it to an OCI compatible
 
 ### Push to self-Hosted Docker Registry
 
-The preferred option for OCI storage is in your own personal registry. We can do this by running a registry with the standard docker `registry:2` image. 
+The preferred option for OCI storage is in your own personal registry. This
+example uses the Iron Bank registry image. Log in to Registry1 with Docker before
+pulling it.
 
 **NOTE:** We have to host this as a TLS registry due to limitations with Helm.
 
@@ -28,24 +30,31 @@ You will want to spin up the registry on the same host as your cluster (i.e., yo
 
 <!-- TODO: Make this all happen with a flag in the dev script, this should not be too challenging to automate. -->
 
-1. Grab the `*.dev.bigbang.mil` cert to use for the registry. If you follow the commands below, using `curl` and `yq`, this is a simple process.
+1. Extract the evaluation `*.dev.bigbang.mil` certificate with `curl` and `yq`
+   v4. The certificate is for development only; use a certificate
+   trusted by both Helm and Flux for your own registry hostname.
 
     ```console
-    mkdir certs
-    curl -sS https://repo1.dso.mil/big-bang/bigbang/-/raw/master/chart/ingress-certs.yaml | yq '.istio.gateways.public.tls.key' > certs/tls.key
-    curl -sS https://repo1.dso.mil/big-bang/bigbang/-/raw/master/chart/ingress-certs.yaml | yq '.istio.gateways.public.tls.cert' > certs/tls.crt
+    umask 077
+    mkdir -p certs
+    chmod 700 certs
+    curl -fsS https://repo1.dso.mil/big-bang/bigbang/-/raw/master/chart/ingress-certs.yaml | yq -r '.packages.istioGateway.values.gateways.public.gatewayCerts[] | select(.name == "public-cert") | .tls.key' > certs/tls.key
+    curl -fsS https://repo1.dso.mil/big-bang/bigbang/-/raw/master/chart/ingress-certs.yaml | yq -r '.packages.istioGateway.values.gateways.public.gatewayCerts[] | select(.name == "public-cert") | .tls.cert' > certs/tls.crt
+    chmod 600 certs/tls.key
     ```
 
-1. Set up a docker registry, mounting the certs to expose this as a TLS (HTTPS) registry.
+1. Set up a Docker registry, mounting the certificate and a writable data
+   directory. Run the container as your local user so it can read the private
+   key and write the data directory:
 
     ```console
-    docker volume create registry
-    docker run -d -p 5000:5000 --restart=always --name registry \
-      -v registry:/var/lib/registry \
-      -v `pwd`/certs:/certs \
+    mkdir -p registry-data
+    docker run -d -p 5000:5000 --restart=always --name registry --user "$(id -u):$(id -g)" \
+      -v "$(pwd)/registry-data:/var/lib/registry" \
+      -v "$(pwd)/certs:/certs:ro" \
       -e REGISTRY_HTTP_TLS_CERTIFICATE=/certs/tls.crt \
       -e REGISTRY_HTTP_TLS_KEY=/certs/tls.key \
-      registry:2
+      registry1.dso.mil/ironbank/opensource/docker/registry-v2:2.8.3
     ```
 
 1. Spin up your development cluster as you normally would. Do not install Flux or Big Bang on top of the cluster yet.
@@ -72,15 +81,19 @@ You will want to spin up the registry on the same host as your cluster (i.e., yo
     sudo sh -c "echo '<IP from curl above> oci.dev.bigbang.mil' >> /etc/hosts"
     ```
 
-1. Push OCI artifact to this registry with `helm push <artifact name> oci://oci.dev.bigbang.mil:5000`. Following this example that would look like this:
+1. Push the packaged chart to this registry. Replace the filename with the
+   output from `helm package`:
 
     ```console
-    ❯ helm push anchore-enterprise-4.4.1-bb.1.tgz oci://oci.dev.bigbang.mil:5000
-    Pushed: oci.dev.bigbang.mil:5000/anchore-enterprise:4.4.1-bb.1
-    Digest: sha256:3cb826ee59fab459aa3cd723ded448fc6d7ef2d025b55142b826b33c480f0a4c
+    helm push anchore-enterprise-4.4.1-bb.1.tgz oci://oci.dev.bigbang.mil:5000
     ```
 
-1. Configure your Big Bang values to setup an additional `HelmRepository` and point the package to that repository. Then install Flux and Big Bang as you normally would.
+1. Configure these **umbrella values** to create an OCI `HelmRepository` and
+   select it for Anchore Enterprise. Retain any other entries your deployment
+   needs: the `helmRepositories` list is replaced by an override. The Registry1
+   source uses the `private-registry` Secret in the `bigbang` namespace. Install
+   Flux and Big Bang as usual. Anchore Enterprise also requires a license and its
+   other [package prerequisites](../../packages/addons/anchore.md).
 
     ```yaml
     helmRepositories:
@@ -101,7 +114,7 @@ You will want to spin up the registry on the same host as your cluster (i.e., yo
         helmRepo:
           repoName: k3d
           chartName: anchore-enterprise
-          tag: "4.4.1-bb.1"
+          tag: 4.4.1-bb.1
     ```
 
 ### Push to Registry1 Staging
@@ -122,12 +135,14 @@ Another option is to push your OCI artifacts to the Big Bang Staging area of Reg
 1. Push OCI artifact to the staging area with `helm push <artifact name> oci://registry1.dso.mil/bigbang-staging`.
 
     ```console
-    ❯ helm push anchore-enterprise-4.4.1-bb.1.tgz oci://registry1.dso.mil/bigbang-staging
-    Pushed: registry1.dso.mil/bigbang-staging/anchore-enterprise:4.4.1-bb.1
-    Digest: sha256:3cb826ee59fab459aa3cd723ded448fc6d7ef2d025b55142b826b33c480f0a4c
+    helm push anchore-enterprise-4.4.1-bb.1.tgz oci://registry1.dso.mil/bigbang-staging
     ```
 
-1. Configure your Big Bang values to setup an additional `HelmRepository` and point the package to that repository. An example is provided in the following:
+1. Configure these **umbrella values** to create an OCI source and select it
+   for Anchore Enterprise. The `private-registry` Secret must exist in the
+   `bigbang` namespace and contain Registry1 credentials usable by Flux. Retain
+   any other required `helmRepositories` entries and configure the Anchore
+   license and prerequisites separately.
 
     ```yaml
     helmRepositories:
@@ -137,8 +152,8 @@ Another option is to push your OCI artifacts to the Big Bang Staging area of Reg
         type: oci
       - name: staging
         repository: oci://registry1.dso.mil/bigbang-staging
+        existingSecret: private-registry
         type: oci
-        existingSecret: "private-registry"
 
     packages:
       anchoreEnterprise:
@@ -147,7 +162,7 @@ Another option is to push your OCI artifacts to the Big Bang Staging area of Reg
         helmRepo:
           repoName: staging
           chartName: anchore-enterprise
-          tag: "4.4.1-bb.1"
+          tag: 4.4.1-bb.1
     ```
 
 ### Push to a Big Bang Registry
@@ -157,7 +172,7 @@ Note that this has a limited use case, since this requires at minimum Istio + Re
 Currently you could leverage any of the following as your OCI registry:
 
 * Gitlab Project Registries (in a Big Bang installed Gitlab, not Repo1)
-* Harbor (currently in sandbox, but functioning well with the test values)
+* Harbor (a built-in Big Bang addon package)
 
 1. Install a minimal Big Bang on your cluster, not including the package you want to test. You should at least install Istio and the registry (i.e., Gitlab and/or Harbor).
 

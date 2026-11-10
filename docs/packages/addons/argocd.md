@@ -165,7 +165,7 @@ packages:
         logFormat: text           
 ```
 
-_Note:_ within Big Bang, logs are captured by alloy or fluentbit and shipped to your enabled logging stack (ECK by default, PLG is also available).
+For cluster log collection, see [Big Bang Logging Stacks](../../concepts/logging.md).
 
 ### Monitoring
 

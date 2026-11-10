@@ -28,7 +28,8 @@ The MinIO Console UI is the primary way of interacting with a MinIO tenant. The 
 
 MinIO supports configuring audit logs through both the MinIO Console UI and the MinIO `mc` command line tool. For Kubernetes environments, the MinIO Operator automatically configures the Console with a LogSearch integration for visual inspection of collected audit logs.
 
-By default logs are also shipped to Elastic via Fluentbit for advanced searching/indexing. The filter `kubernetes.namespace_name` set to your MinIO tenant namespace can provide easy viewing of MinIO only logs.
+For cluster log collection, see [Big Bang Logging Stacks](../../concepts/logging.md).
+Filter by your MinIO tenant namespace to view only its logs.
 
 ### Monitoring
 

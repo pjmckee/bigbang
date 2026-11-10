@@ -61,7 +61,7 @@ Loki utilizes Grafana as the frontend for searching and viewing logs, please ref
 
 ### High Availability
 
-Since Big Bang release 1.32.0 a Big Bang value `loki.strategy` has been available. When set to `scalable` Loki is configured to run with multiple replicas of what are called read and write nodes. The read nodes are what schedule, process and return queries to/from the Loki API while the write nodes is where your configured log forwarder will send the logs to and process write/create operations against the API and storage.
+Since Big Bang release 1.32.0 a Big Bang value `packages.loki.strategy` has been available. When set to `scalable` Loki is configured to run with multiple replicas of what are called read and write nodes. The read nodes are what schedule, process and return queries to/from the Loki API while the write nodes is where your configured log forwarder will send the logs to and process write/create operations against the API and storage.
 
 ```yaml
 packages:
@@ -85,6 +85,7 @@ You can also optionally use HPA with Loki for each component. There are addition
 ```yaml
 packages:
   loki:
+    strategy: scalable
     values:
       write:
         autoscaling:
@@ -108,7 +109,7 @@ packages:
         autoscaling:
           enabled: true
           # -- Minimum autoscaling replicas for the write.
-          minReplicas: 1
+          minReplicas: 2
           # -- Maximum autoscaling replicas for the write.
           maxReplicas: 3
           # -- Target CPU utilization percentage for the write.
@@ -131,7 +132,7 @@ Loki package also comes bundled with a ServiceMonitor so it will show up as a Pr
 
 ### Dependent Packages
 
-When using the `scalable` deployment strategy without filling in `loki.objectStorage` values, minioOperator is required as a minio tenant will be auto-created and configured as the object storage backend.
+When using the `scalable` deployment strategy without filling in `packages.loki.objectStorage` values, minioOperator is required as a minio tenant will be auto-created and configured as the object storage backend.
 
 Loki can be deployed by itself but since it's so closely tied with Grafana, the monitoring package is set as a required dependency within Big Bang so both are setup and auto-configured.
 

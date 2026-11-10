@@ -47,7 +47,7 @@ The external secrets operator has no user interface. It is an operator that enha
 
 The External Secrets Operator produces logs that contain information about the internal state of the controller, webhook and cert controller. This information is currently logged by the default pod logging mechanism. 
 
-_Note:_ within Big Bang, logs are captured by fluentbit and shipped to elastic by default.
+For cluster log collection, see [Big Bang Logging Stacks](../../concepts/logging.md).
 
 External Secrets Operator loglevels are controllable through the values passed to the addon. Here is an example of configuring debug log levels for the ESO controller, certificate controller and webhook:
 
@@ -73,4 +73,4 @@ Additional steps are required to display the collected metrics in Grafana. A sam
 
 ### Health Checks
 
-Liveness and readiness probes are included in the external secrets operator chart for all deployments. The `/healthz/ready` endpoint is used on port 8081 (by default). 
+Liveness and readiness probes are included in the external secrets operator chart for all deployments. The `/healthz/ready` endpoint is used on port 8081 (by default).
