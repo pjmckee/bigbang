@@ -48,7 +48,7 @@ Some examples of these values include:
 - `registryCredentials`: Used to configure the image pull secrets for every namespace
 - `git`: Used to configure credentials (if required) for cloning the Big Bang package repos
 - `flux`: Used for configuring Flux parameters for all HelmReleases
-- `<package>.git`: Used for configuring the Flux GitRepository for each package
+- `packages.<package>.git`: Used for configuring the Flux GitRepository for each package
 
 ### Global Configuration Values
 
@@ -71,21 +71,25 @@ Each package generally has some configuration that is commonly used for a produc
 When these values are set they are passed through to the package itself. In some cases the Big Bang chart provides additional utility by creating any necessary secrets or toggling other values that are needed.
 
 Some examples of these values include:
-- `<package>.database`: Simplified configuration for an external database connection (e.g., user, pass, host, and/or port)
-- `<package>.objectStorage`: Similar configuration for external storage (i.e., S3)
-- `<package>.sso.client_id`: Specific SSO client ID for the package
-- `<package>.enterprise.license`: Enterprise license for the specific package
+- `packages.<package>.database`: Simplified configuration for an external database connection (e.g., user, pass, host, and/or port)
+- `packages.<package>.objectStorage`: Similar configuration for external storage (i.e., S3)
+- `packages.<package>.sso.client_id`: Specific SSO client ID for the package
+- `packages.<package>.enterprise.license`: Enterprise license for the specific package
 
 ### Package Values Passthrough
 
 Not every deployment need/configuration for a specific package will be represented by the globals or abstracted values. Although the values you need may not be listed explicitly in the Big Bang chart values, there are still options to set them.
 
-Every package has a `values: {}` section where you can set additional variables which are defined in the chart but not exposed in Big Bang's `values.yaml`. To see available values options for a specific package you can check the package repo and view its `chart/values.yaml` file. It is important to note that anything set via `<package>.values` will take precedence over the abstracted or global values configured by Big Bang.
+Every package has a `values: {}` section where you can set additional variables which are defined in the chart but not exposed in Big Bang's `values.yaml`. To see available values options for a specific package you can check the package repo and view its `chart/values.yaml` file. It is important to note that anything set via `packages.<package>.values` will take precedence over the abstracted or global values configured by Big Bang.
 
-Indentation of these values WILL NOT match the same indentation as the package level. As an example, let's say you want to set the `replicaCount` value for the Kiali package. If you were to check the [Kiali values](https://repo1.dso.mil/big-bang/product/packages/kiali/-/blob/c1d7cfcde20b7778b34ef909f49fc9e7cd2f7ec7/chart/values.yaml#L41) you could override the value this way:
+Indentation of these values WILL NOT match the same indentation as the package level. As an example, let's say you want to set the replica count for the Kiali server. The [Kiali package values](https://repo1.dso.mil/big-bang/product/packages/kiali/-/blob/2.33.0-bb.1/chart/values.yaml) pass the custom resource configuration through the upstream operator chart:
 
 ```yaml
-replicaCount: 3
+upstream:
+  cr:
+    spec:
+      deployment:
+        replicas: 3
 ```
 
 In Big Bang to override this value you will want to add this to your configuration:
@@ -94,7 +98,11 @@ In Big Bang to override this value you will want to add this to your configurati
 packages:
   kiali:
     values:
-      replicaCount: 3
+      upstream:
+        cr:
+          spec:
+            deployment:
+              replicas: 3
 ```
 
 ### Post-renderers

@@ -57,8 +57,7 @@ graph LR
   end
 
   subgraph "Logging"
-    anchorepods("Anchore Pods") --> fluent(Fluentbit) --> logging-ek-es-http
-    logging-ek-es-http{{Elastic Service<br />logging-ek-es-http}} --> elastic[(Elastic Storage)]
+    anchorepods("Anchore Pods") --> alloy(Alloy) --> loki[(Loki)]
   end
 
   subgraph "Monitoring"
@@ -131,7 +130,7 @@ Anchore Enterprise includes a UI, which can be used to scan repositories and ima
 
 Anchore services produce detailed logs that contain information about user interactions, internal processes, warnings and errors. The verbosity of the logs is controlled using the log_level setting in config.yaml (for manual installations) or the corresponding ANCHORE_LOG_LEVEL environment variable (for Helm installations) for each service. The log levels are DEBUG, INFO, WARN, ERROR, and FATAL, where the default is INFO. Most of the time, the default level is sufficient as the logs will contain warn, error and fatal messages as well, but for deep troubleshooting, it is always recommended to increase the log level to DEBUG in order to ensure the availability of the maximum amount of information. For more information, see [Anchore Enterprise Logs](https://docs.anchore.com/current/docs/troubleshooting/#logs).
 
-_Note:_ within Big Bang, logs are captured by fluentbit and shipped to elastic by default.
+For cluster log collection, see [Big Bang Logging Stacks](../../concepts/logging.md).
 
 ### Monitoring
 

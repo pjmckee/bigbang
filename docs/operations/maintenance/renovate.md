@@ -21,25 +21,21 @@ packages:
     enabled: true
     git:
       repo: https://repo1.dso.mil/big-bang/product/packages/renovate.git
-      tag: 46.31.6-bb.4
+      tag: 46.388.0-bb.0
     values:
-      bb-common:
-        networkPolicies:
-          enabled: "{{ $.Values.networkPolicies.enabled }}"
-        istio:
-          enabled: "{{ $.Values.packages.istiod.enabled }}"
-      cronjob:
-        schedule: '0 1 * * *'
-      renovate:
-        config: |
+      upstream:
+        cronjob:
+          schedule: '0 1 * * *'
+        renovate:
+          config: |
             {
-                "platform": "gitlab",
-                "endpoint": "https://gitlab.example.com/api/v4",
-                "token": "your-gitlab-renovate-user-token",
-                "autodiscover": "false",
-                "dryRun": true,
-                "printConfig": true,
-                "repositories": ["username/repo", "orgname/repo"]
+              "platform": "gitlab",
+              "endpoint": "https://gitlab.example.com/api/v4",
+              "token": "your-gitlab-renovate-user-token",
+              "autodiscover": "false",
+              "dryRun": true,
+              "printConfig": true,
+              "repositories": ["username/repo", "orgname/repo"]
             }
 ```
 
@@ -67,24 +63,21 @@ The configuration file for Renovate is called `renovate.json` and is located in 
 
 ## Handling Scheduling in the Chart
 
-Renovate's schedule is set via the `schedule` field in the `cronjob` section of your values, using standard Cron syntax or Renovate's human-readable "Later" syntax. Running Renovate around the clock can be too "noisy" for some projects — use the schedule to limit the time window in which Renovate acts on your repository.
+`packages.renovate.values.upstream.cronjob.schedule` is copied into the
+Kubernetes `CronJob.spec.schedule`. It requires Kubernetes-supported cron
+syntax; prose such as `every weekend` is not valid there. The CronJob controls
+when Renovate starts, not necessarily when it creates updates.
 
 The default is `0 1 * * *` (01:00 every day).
 
-If one of [Renovate's built-in schedule presets](https://docs.renovatebot.com/presets-schedule/) fits your needs, use it instead of writing a custom expression, and consider requesting a new preset upstream if others would likely benefit from it too.
+Renovate's own repository `schedule` and [schedule presets](https://docs.renovatebot.com/presets-schedule/)
+are separate configuration. They restrict when Renovate may create or update
+branches, but do not start a job. Schedule the CronJob often enough for it to
+run during the desired Renovate window; see the [Renovate scheduling guide](https://docs.renovatebot.com/key-concepts/scheduling/).
 
 ### Additional Examples
 
-Text schedules known to work, in addition to standard Cron syntax:
-
-```
-every weekend
-before 5:00am
-after 10pm and before 5:00am
-after 10pm and before 5am every weekday
-on friday and saturday
-every 3 months on the first day of the month
-```
+For example, `0 1 * * 0,6` starts the Kubernetes job at 01:00 on weekends.
 
 #### Cron Syntax
 
@@ -105,7 +98,7 @@ For example, to run the Renovate job every day at 1:00 AM, set the schedule fiel
 
  See the [Kubernetes CronJob documentation](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/) and [Kubernetes Job documentation](https://kubernetes.io/docs/concepts/workloads/controllers/job/) for configuration details.
 
-Once you've configured the schedule in your values, deploy or update the Renovate chart with `helm install` or `helm upgrade` as usual.
+Once you've configured the schedule in your values, deploy or update Big Bang with `helm install` or `helm upgrade` as usual.
 
 ### Example Yaml
 
@@ -115,21 +108,22 @@ packages:
     enabled: true
     git:
       repo: https://repo1.dso.mil/big-bang/product/packages/renovate.git
-      tag: 46.31.6-bb.4
+      tag: 46.388.0-bb.0
     values:
-      cronjob:
-        # At 01:00 every day
-        schedule: "0 1 * * *"
-        # -- If it is set to true, all subsequent executions are suspended. This setting does not apply to already started executions.
-        suspend: false
-        annotations: {}
-        labels: {}
-        concurrencyPolicy: ""
-        failedJobsHistoryLimit: ""
-        successfulJobsHistoryLimit: ""
-        jobRestartPolicy: Never
-        jobBackoffLimit: ""
-        startingDeadlineSeconds: ""
+      upstream:
+        cronjob:
+          # At 01:00 every day
+          schedule: "0 1 * * *"
+          # -- If it is set to true, all subsequent executions are suspended. This setting does not apply to already started executions.
+          suspend: false
+          annotations: {}
+          labels: {}
+          concurrencyPolicy: ""
+          failedJobsHistoryLimit: ""
+          successfulJobsHistoryLimit: ""
+          jobRestartPolicy: Never
+          jobBackoffLimit: ""
+          startingDeadlineSeconds: ""
 ```
 
 ## Renovate Configuration for Big Bang Customer Template
@@ -138,7 +132,7 @@ packages:
 
 #### Example Package Configuration
 
-The following example is for a user fork of the [customer template](https://repo1.dso.mil/big-bang/customers/template). It opens a dependency dashboard issue tracking Big Bang's own version, and watches for new Big Bang release tags via `regexManagers`, detailed below.
+The following example is for a user fork of the [customer template](https://repo1.dso.mil/big-bang/customers/template). It opens a dependency dashboard issue tracking Big Bang's own version, and watches for new Big Bang release tags via `regexManagers`, detailed below. Paths assume the `gitRepo/` layout; for the `helmRepo/` layout, see the template's maintained [renovate.json5](https://repo1.dso.mil/big-bang/customers/template/-/blob/main/renovate.json5).
 
 ```json
 {
@@ -160,21 +154,21 @@ The following example is for a user fork of the [customer template](https://repo
   ],
   "regexManagers": [
     {
-      "fileMatch": ["^base/kustomization\\.yaml$"],
+      "fileMatch": ["^gitRepo/base/kustomization\\.yaml$"],
       "matchStrings": [".+?ref=+(?<currentValue>.+)"],
       "depNameTemplate": "https://repo1.dso.mil/big-bang/bigbang.git",
       "datasourceTemplate": "git-tags",
       "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
     },
     {
-      "fileMatch": ["^dev/kustomization\\.yaml$"],
+      "fileMatch": ["^gitRepo/dev/kustomization\\.yaml$"],
       "matchStrings": ["tag:\\s+\"(?<currentValue>.+)\""],
       "depNameTemplate": "https://repo1.dso.mil/big-bang/bigbang.git",
       "datasourceTemplate": "git-tags",
       "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
     },
     {
-      "fileMatch": ["^dev/configmap\\.yaml$"],
+      "fileMatch": ["^gitRepo/dev/configmap\\.yaml$"],
       "matchStrings": [
         "git:\\s+repo:\\s+(?<depName>.+)\\s+tag:\\s+\"(?<currentValue>.+)\""
       ],
@@ -189,7 +183,7 @@ The following example is for a user fork of the [customer template](https://repo
 
 This is where the majority of Big Bang-specific configuration work happens: regex-based rules that tell Renovate which files to watch and how to extract the current version from each.
 
-In this example, the version of Big Bang tracked by `base/kustomization.yaml` is the target. The regex matches the ref in a line like `- git::https://repo1.dso.mil/big-bang/bigbang.git//base?ref=1.41.0`, capturing the version number as `currentValue`:
+In this example, the version of Big Bang tracked by `gitRepo/base/kustomization.yaml` is the target. The regex matches the ref in a line like `- git::https://repo1.dso.mil/big-bang/bigbang.git//base?ref=1.41.0`, capturing the version number as `currentValue`:
 
 ```
 - git::https://repo1.dso.mil/big-bang/bigbang.git//base?ref=1.41.0
@@ -199,7 +193,7 @@ In this example, the version of Big Bang tracked by `base/kustomization.yaml` is
 
 ```json
 {
-  "fileMatch": ["^base/kustomization\\.yaml$"],
+  "fileMatch": ["^gitRepo/base/kustomization\\.yaml$"],
   "matchStrings": [".+?ref=+(?<currentValue>.+)"],
   "depNameTemplate": "https://repo1.dso.mil/big-bang/bigbang.git",
   "datasourceTemplate": "git-tags",
@@ -207,13 +201,13 @@ In this example, the version of Big Bang tracked by `base/kustomization.yaml` is
 }
 ```
 
-The same pattern applies to `dev/kustomization.yaml`, or the kustomization for any environment-specific folder.
+The same pattern applies to `gitRepo/dev/kustomization.yaml`, or the kustomization for any environment-specific folder.
 
 Targeting an individual package (rather than Big Bang itself) needs a more complex regex, since you're matching `git.tag` where `git.repository` matches the `depName`:
 
 ```json
 {
-  "fileMatch": ["^dev/configmap\\.yaml$"],
+  "fileMatch": ["^gitRepo/dev/configmap\\.yaml$"],
   "matchStrings": [
     "git:\\s+repo:\\s+(?<depName>.+)\\s+tag:\\s+\"(?<currentValue>.+)\""
   ],
@@ -228,9 +222,7 @@ packages:
   kyverno:
     git:
       repo: https://repo1.dso.mil/big-bang/product/packages/kyverno.git
-      tag: "2.6.5-bb.2"
-    values:
-      replicaCount: 1
+      tag: "3.9.2-bb.0"
 ```
 
 The `fileMatch` array selects which files to scan, using a regex path relative to the repository root — for example, `["^chart/values\\.yaml$"]` matches only `chart/values.yaml`. `matchStrings` then needs specific named capture groups for Renovate to understand what it's looking at:

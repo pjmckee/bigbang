@@ -65,9 +65,10 @@ big-bang-deployment/
 
 Each environment uses Kustomize overlays to manage configuration:
 
-**Base Configuration** (`base/bigbang/bigbang.yaml`):
+**Base Configuration** (`base/bigbang/bigbang.yaml`): This is an illustrative
+Flux resource; its GitRepository must already exist in `bigbang`.
 ```yaml
-apiVersion: helm.toolkit.fluxcd.io/v2beta1
+apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: bigbang
@@ -110,16 +111,8 @@ generatorOptions:
 domain: dev.bigbang.mil
 
 packages:
-  istiod:
-    enabled: true
   monitoring:
     enabled: true
-  gitlab:
-    enabled: true
-    values:
-      global:
-        hosts:
-          domain: dev.bigbang.mil
 ```
 
 ## Development Workflow

@@ -24,8 +24,7 @@ graph LR
   end
 
   subgraph "Logging"
-    vaultservice1("vault") --> fluent(Fluentbit) --> logging-ek-es-http
-    logging-ek-es-http{{Elastic Service<br />logging-ek-es-http}} --> elastic[(Elastic Storage)]
+    vaultservice1("vault") --> alloy(Alloy) --> loki[(Loki)]
   end
 
   subgraph "Monitoring"
@@ -137,7 +136,7 @@ packages:
       debug: true
 ```
 
-_Note:_ within Big Bang, logs are captured by fluentbit and shipped to elastic by default.
+For cluster log collection, see [Big Bang Logging Stacks](../../concepts/logging.md).
 
 For more information, see [Vault Loggers](https://www.vaultproject.io/api-docs/system/loggers).
 

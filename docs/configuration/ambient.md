@@ -74,13 +74,13 @@ When enabling ambient mode, `istio-cni` is automatically deployed. Depending on 
 - **K3s/K3d**: Uses non-standard CNI paths
 - **GKE/EKS/AKS**: May have platform-specific networking requirements
 
-Refer to the [upstream istio-cni values](https://github.com/istio/istio/blob/master/manifests/charts/istio-cni/values.yaml) for available configuration options. Override these in your Big Bang values:
+Refer to the [upstream istio-cni values](https://github.com/istio/istio/blob/1.31.3/manifests/charts/istio-cni/values.yaml) for available configuration options. Override these in your Big Bang values:
 
 ```yaml
 packages:
   istioCNI:
     values:
-      cni:
+      upstream:
         cniBinDir: /opt/cni/bin       # Customize for your platform
         cniConfDir: /etc/cni/net.d    # Customize for your platform
 ```

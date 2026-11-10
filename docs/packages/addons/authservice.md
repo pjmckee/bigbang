@@ -36,8 +36,7 @@ graph LR
   end
 
   subgraph "Logging"
-    authservice --> fluent(Fluentbit) --> logging-ek-es-http
-    logging-ek-es-http{{Elastic Service<br />logging-ek-es-http}} --> elastic[(Elastic Storage)]
+    authservice --> alloy(Alloy) --> loki[(Loki)]
   end
 ```
 
@@ -51,7 +50,11 @@ graph LR
 
 Authservice provides OIDC Single Sign On capabilities for apps that don't have native support.
 
-Pods just need to have istio-injection, a single label which by default is `protect=keycloak` applied to the pods, and a corresponding chain to load into authservice.
+#### Sidecar enrollment
+
+For the sidecar enrollment flow, enable Istio sidecar injection on the workload's
+namespace, apply the `protect=keycloak` label to its Pods, and configure a
+corresponding Authservice chain. This **Deployment fragment** adds the Pod label:
 
 ```yaml
 spec:
@@ -72,7 +75,38 @@ packages:
         value: keycloak
 ```
 
-The corresponding chain loaded in to authservice via the values in the Big Bang chart:
+#### Ambient enrollment
+
+In ambient mode, Authservice is enforced at a waypoint rather than an injected
+sidecar. For a package using bb-common as a subchart, configure the protected
+route under `packages.<package>.values.bb-common.routes.inbound.<route>.authservice`.
+The [bb-common route example](https://repo1.dso.mil/big-bang/product/packages/bb-common/-/blob/1.6.1/docs/routes.md#protecting-a-route-with-authservice-oidc-ext_authz)
+shows the route, issuer and client ID configuration that creates the waypoint
+and Service-scoped authentication and authorization policies.
+
+Enroll the protected Service through its chart's supported labels value or a
+Service patch. The following **Service fragment** uses the default waypoint name;
+use the rendered Gateway name if the package enables release-name prefixes:
+
+```yaml
+metadata:
+  labels:
+    istio.io/use-waypoint: waypoint
+    istio.io/ingress-use-waypoint: "true"
+```
+
+The second label sends ingress-gateway traffic through the waypoint as well.
+The Pod label alone does not enroll an ambient Service. See
+[Service enrollment](https://repo1.dso.mil/big-bang/product/packages/bb-common/-/blob/1.6.1/docs/routes.md#enrolling-your-service-onto-the-waypoint)
+for the complete workflow. The workload namespace must be enrolled in ambient
+mode. Gateway API CRDs and the `istio-waypoint` GatewayClass must be available,
+the mesh must register the `authservice` extension provider,
+and network policies must permit the waypoint to call `authservice/authservice`
+on port 10003. Configure a matching Authservice chain in either mode.
+
+#### Authservice chains
+
+The corresponding chain is loaded into Authservice via the values in the Big Bang chart:
 For more information see the [README.md](https://repo1.dso.mil/big-bang/product/packages/authservice/-/blob/main/README.md) in the Authservice package.
 
 ```yaml
@@ -158,7 +192,7 @@ There is no UI feature for authservice.
 
 ### Logging
 
-Within Big Bang, logs are captured by fluentbit and shipped to elastic by default.
+For cluster log collection, see [Big Bang Logging Stacks](../../concepts/logging.md).
 
 ### Health Checks
 

@@ -21,6 +21,8 @@ The **public** gateway is configured for standard TLS termination (mode:
 `SIMPLE`). It listens on ports 8080 (HTTP) and 8443 (HTTPS) and automatically
 redirects HTTP traffic to HTTPS.
 
+The umbrella values examples below use `dev.bigbang.mil`; replace it with your domain.
+
 ```yaml
 packages:
   istioGateway:
@@ -30,7 +32,7 @@ packages:
           gateway:
             servers:
               - hosts:
-                  - "*.{{ domain }}"
+                  - "*.dev.bigbang.mil"
                 port:
                   name: http
                   number: 8080
@@ -38,7 +40,7 @@ packages:
                 tls:
                   httpsRedirect: true
               - hosts:
-                  - "*.{{ domain }}"
+                  - "*.dev.bigbang.mil"
                 port:
                   name: https
                   number: 8443
@@ -66,7 +68,7 @@ packages:
           gateway:
             servers:
               - hosts:
-                  - "*.{{ domain }}"
+                  - "*.dev.bigbang.mil"
                 port:
                   name: http
                   number: 8080
@@ -74,7 +76,7 @@ packages:
                 tls:
                   httpsRedirect: true
               - hosts:
-                  - "*.{{ domain }}"
+                  - "*.dev.bigbang.mil"
                 port:
                   name: https
                   number: 8443
@@ -104,7 +106,7 @@ packages:
   istioGateway:
     values:
       gateways:
-        public:
+        <gateway-name>:
           gatewayCerts:
             - name: <cert-name>
               tls:
@@ -123,7 +125,7 @@ packages:
   istioGateway:
     values:
       gateways:
-        public:
+        <gateway-name>:
           gateway:
             servers:
               - hosts:
@@ -147,7 +149,7 @@ packages:
   istioGateway:
     values:
       gateways:
-        public:
+        <gateway-name>:
           upstream:
             labels:
               istio: ingressgateway # Required: must be 'ingressgateway' or 'egressgateway'
@@ -156,7 +158,7 @@ packages:
               - name: private-registry
             serviceAccount:
               create: true
-              name: public-service-account
+              name: <gateway-name>-service-account
 ```
 
 The `istio` label is **required** and determines whether the gateway functions
@@ -430,7 +432,7 @@ networkPolicies:
 
 #### Modifying `load-balancer-subnets` Per Gateway
 
-To configure different load balancer subnets for the public gateway:
+To configure different load balancer subnets for the existing public gateway:
 
 ```yaml
 packages:
@@ -463,14 +465,14 @@ packages:
   istioGateway:
     values:
       gateways:
-        public:
+        <gateway-name>:
           bb-common:
             networkPolicies:
               ingress:
                 to:
-                  # Key format: public-ingressgateway:[port1,port2,...]
+                  # Key format: <gateway-name>-ingressgateway:[port1,port2,...]
                   # Ports must match the gateway's server port configuration
-                  public-ingressgateway:[8080,8443]:
+                  <gateway-name>-ingressgateway:[8080,8443]:
                     from:
                       definition:
                         # Set to false to disable the generated ingress policy
@@ -492,12 +494,12 @@ packages:
   istioGateway:
     values:
       gateways:
-        public:
+        <gateway-name>:
           bb-common:
             networkPolicies:
               egress:
                 from:
-                  public-ingressgateway:
+                  <gateway-name>-ingressgateway:
                     to:
                       k8s:
                         # Set to false to remove the default egress policy

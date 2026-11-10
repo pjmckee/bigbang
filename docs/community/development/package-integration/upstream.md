@@ -21,7 +21,7 @@ Big Bang requires a Helm chart to deploy your package. This Helm chart must be e
 
 ### Cloning Upstream
 
-To minimize maintenance, we reuse existing Helm charts available in the community (upstream). _We do not fork upstream charts._ Changes to the upstream Helm chart should be avoided when possible, additional templates can be added to the chart in a /bigbang templates folder. Leverage mutating webhooks with Kyverno or postRenderers to overlay changes to an upstream chart.
+To minimize maintenance, we reuse existing Helm charts available in the community (upstream). _We do not fork upstream charts._ Configure the upstream dependency through values and use `bb-common` for shared integrations. Package-specific templates in `chart/templates/bigbang/` or narrowly scoped post-renderers remain appropriate when those values cannot express a requirement.
 
 > Sometimes, it is not possible to find an upstream Helm chart and you must develop your own. This is beyond the scope of this document.
 
@@ -44,14 +44,17 @@ To minimize maintenance, we reuse existing Helm charts available in the communit
    ```
    This will pull a number of superfluous files that we will not need for our repo. 
 
-   After that, copy the upstream `Chart.yaml` file into your repo under the `/chart` directory. Since this Chart.yaml will serve as a wrapper chart for the package, remove things like annotations from artifacthub.io and upstream maintainers. Leave version and description. As part of our integration, we want a helm.sh/images annotation with a list of deployable images from the package, as well as a number of bigbang.dev annotations. Next, in order to wrap the upstream chart, we simply add the package chart itself as a dependency in the Big Bang chart, like so: 
+   Create `chart/Chart.yaml` for the package wrapper, using the upstream chart's
+   version and description as a starting point. Include a `helm.sh/images`
+   annotation listing deployable images and the applicable `bigbang.dev`
+   annotations. Add the upstream chart as a dependency of this package wrapper,
+   not as a direct dependency of the Big Bang umbrella chart:
 
    ```yaml
-    apiVersion: v1
+    apiVersion: v2
     version: 6.9.0-bb.0
     appVersion: 6.9.0
     name: podinfo
-    engine: gotpl
     description: Podinfo Helm chart for Kubernetes
     dependencies:
       - name: podinfo 
@@ -63,8 +66,12 @@ To minimize maintenance, we reuse existing Helm charts available in the communit
       bigbang.dev/maintenanceTrack: bb_integrated
       helm.sh/images: |
         - name: podinfo
-          image: registry1.dso.mil/ironbank/opensource/podinfo:6.9.0 
+          image: registry1.dso.mil/ironbank/opensource/bigbang/podinfo:6.9.0
    ```
+
+   For shared security and networking resources, add `bb-common` as a regular
+   Helm subchart and configure its values under `bb-common`. See the
+   [bb-common Subchart Integration guide](bb-common.md).
 
 1. Add `-bb.0` suffix on `chart/Chart.yaml`, `version`.  For example:
 
@@ -228,11 +235,10 @@ If a new version of the upstream Helm chart is released, the passthrough pattern
 1. Update the `chart.yaml` to the new chart version:
 
    ```yaml
-    apiVersion: v1
+    apiVersion: v2
     version: X.X.X-bb.0
     appVersion: 6.9.0
     name: podinfo
-    engine: gotpl
     description: Podinfo Helm chart for Kubernetes
     dependencies:
       - name: podinfo 

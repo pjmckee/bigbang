@@ -46,18 +46,21 @@ declaring an outbound route in its bb-common values. For supported Big Bang
 packages the umbrella configures the default `egressGateway` (see
 [Default waypoint binding for packages](#default-waypoint-binding-for-packages)):
 
+The following are **package chart values**, not umbrella values:
+
 ```yaml
-routes:
-  defaults:
+bb-common:
+  routes:
+    defaults:
+      outbound:
+        # configured by the umbrella for supported packages
+        egressGateway: istio-egress/egress-waypoint
     outbound:
-      # configured by the umbrella for supported packages
-      egressGateway: istio-egress/egress-waypoint
-  outbound:
-    external-host:
-      enabled: true
-      hosts:
-        - external-host.com
-      # ports default to HTTPS/443
+      external-host:
+        enabled: true
+        hosts:
+          - external-host.com
+        # ports default to HTTPS/443
 ```
 
 From this route bb-common renders, in the package namespace: the ServiceEntry
@@ -130,12 +133,14 @@ To override the Big Bang specified egress gateway set the binding explicitly
 in the package's values, which win over the umbrella default:
 
 ```yaml
-<package>:
-  values:
-    routes:
-      defaults:
-        outbound:
-          egressGateway: istio-egress/egress-waypoint
+packages:
+  <package>:
+    values:
+      bb-common:
+        routes:
+          defaults:
+            outbound:
+              egressGateway: istio-egress/egress-waypoint
 ```
 
 Only set an explicit binding when the waypoint already exists: Istio fails

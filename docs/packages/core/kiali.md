@@ -23,7 +23,7 @@ graph LR
 
   subgraph "Monitoring"
     Kialipods("Kiali Pod(s)") --> prometheusservice{{Prometheus Service<br />monitoring-monitoring-kube-prometheus}} --> Prometheus("Prometheus")
-    Kialipods("Kiali Pod(s)") --> grafanaservice{{Grafana Service<br />monitoring-monitoring-grafana}} --> Grafana("Grafana")
+    Kialipods("Kiali Pod(s)") --> grafanaservice{{Grafana Service<br />monitoring-grafana}} --> Grafana("Grafana")
   end
 
   subgraph "Tracing"
@@ -67,31 +67,48 @@ Kiali in Big Bang is preconfigured with the service information to connect to Bi
 packages:
   kiali:
     values:
-      cr:
-        spec:
-          external_services: {}
-          # Add custom overrides under this mapping.
-          # See https://github.com/kiali/kiali-operator/blob/master/deploy/kiali/kiali_cr.yaml#L422 for available options
+      upstream:
+        cr:
+          spec:
+            external_services: {}
+            # Add custom overrides under this mapping.
+            # See https://github.com/kiali/kiali-operator/blob/v2.33.0/crd-docs/cr/kiali.io_v1alpha1_kiali.yaml for available options
 ```
 
 Since both Prometheus and Tempo are open to Kiali via the service address there is no authentication needed for them. Grafana authentication will be set up automatically using the admin account for Grafana.
 
-Important note: If you modify the Grafana admin username/password via the UI or another method besides Helm values (`packages.monitoring.values.grafana.adminPassword` or `packages.monitoring.values.grafana.admin.existingSecret`), Kiali will not be autoconfigured with this knowledge. This is due to limitations in where/how Grafana stores the "live" password. If you do modify your Grafana username/password in one of these ways, it is recommended to pass these values to your Grafana install via one of the below methods where they will also be picked up by Kiali:
+Important note: If you modify the Grafana admin username/password via the UI or another method besides Helm values (`packages.grafana.values.upstream.adminPassword` or `packages.grafana.values.upstream.admin.existingSecret`), Kiali will not be autoconfigured with this knowledge. This is due to limitations in where/how Grafana stores the "live" password. Use one of the following methods for the separate Grafana package so Kiali receives the same credentials.
+
+Direct passing via umbrella values (method 1):
 
 ```yaml
 packages:
-  monitoring:
+  grafana:
     values:
-      grafana:
-        # Direct passing via values (method 1)
+      upstream:
         adminUser: myadminuser
         adminPassword: myadminpassword
-        # Passing via secret (method 2)
+```
+
+Passing via an existing Secret (method 2):
+
+```yaml
+packages:
+  grafana:
+    values:
+      upstream:
         admin:
           existingSecret: mygrafanasecret
           userKey: myusernamekey
           passwordKey: mypasswordkey
 ```
+
+For method 2, `mygrafanasecret` must already exist in the `monitoring` namespace
+with the specified username and password keys. The umbrella reads it during
+rendering and copies the password to `grafana-auth` in the `kiali` namespace;
+Kiali references it as `secret:grafana-auth:password`. Reconcile the umbrella
+after credential rotation so this copy is refreshed. A local `helm template`
+without cluster access cannot resolve the existing Secret.
 
 ## High Availability
 
@@ -106,10 +123,12 @@ Both methods are shown below:
 packages:
   kiali:
     values:
-      cr:
-        spec:
-          deployment:
-            replicas: 3
+      upstream:
+        cr:
+          spec:
+            deployment:
+              hpa: null # Remove the umbrella HPA defaults for fixed replicas.
+              replicas: 3
 ```
 
 - HPA with min/max replicas
@@ -117,13 +136,14 @@ packages:
 packages:
   kiali:
     values:
-      cr:
-        spec:
-          deployment:
-            hpa:
-              spec:
-                maxReplicas: 5
-                minReplicas: 3
+      upstream:
+        cr:
+          spec:
+            deployment:
+              hpa:
+                spec:
+                  maxReplicas: 5
+                  minReplicas: 3
 ```
 
 ## Single Sign on (SSO)
@@ -140,7 +160,7 @@ packages:
   # Kiali inherits/uses the global SSO settings at .sso
 ```
 
-If you require a more advanced SSO configuration there are additional ways to customize that are detailed in the [upstream OIDC docs](https://kiali.io/docs/configuration/authentication/openid/). This doc includes details on how to configure username, scope, timeout, proxies, and more. It also lists some [SSO provider specifics](https://kiali.io/docs/configuration/authentication/openid/#_provider_specific_instructions) which may be needed for configuring with different providers. If you want to provide any further configuration than what is included in the `packages.kiali.sso` block, you can override the BB pre-configured SSO and pass values via `packages.kiali.values.cr.spec.auth`.
+If you require a more advanced SSO configuration there are additional ways to customize that are detailed in the [upstream OIDC docs](https://kiali.io/docs/configuration/authentication/openid/). This doc includes details on how to configure username, scope, timeout, proxies, and more. It also lists some [SSO provider specifics](https://kiali.io/docs/configuration/authentication/openid/#_provider_specific_instructions) which may be needed for configuring with different providers. If you want to provide any further configuration than what is included in the `packages.kiali.sso` block, you can override the BB pre-configured SSO and pass values via `packages.kiali.values.upstream.cr.spec.auth`.
 
 ## Non-SSO Login
 
@@ -157,10 +177,11 @@ Example of how to override the authentication method:
 packages:
   kiali:
     values:
-      cr:
-        spec:
-          auth:
-            strategy: "anonymous"
+      upstream:
+        cr:
+          spec:
+            auth:
+              strategy: "anonymous"
 ```
 
 ## Licensing

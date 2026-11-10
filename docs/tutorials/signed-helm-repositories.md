@@ -90,6 +90,10 @@ packages:
       cosignVerify: true
 ```
 
+Repositories with an empty `cosignPublicKeys` map need a public key before they
+can be used with `cosignVerify: true`. Replace the illustrative keys above with
+the trusted keys for each registry.
+
 ## More Reading
 
 - [FluxCD Documentation on public key verification](https://fluxcd.io/flux/components/source/ocirepositories/#public-keys-verification)

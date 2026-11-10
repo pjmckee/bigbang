@@ -29,11 +29,12 @@ There are some basic override values provided to modify your Helm chart installa
 ```yaml
 packages:
   podinfo:
+    enabled: true
     sourceType: git
     git:
-      repo: https://github.com/stefanprodan/podinfo.git
-      tag: 6.3.4
-      path: charts/podinfo
+      repo: https://repo1.dso.mil/big-bang/product/maintained/podinfo.git
+      tag: 6.17.0-bb.0
+      path: chart
     flux:
       timeout: 5m
     postRenderers: []
@@ -41,57 +42,62 @@ packages:
       - name: monitoring
         namespace: bigbang
     values:
-      replicaCount: 3
+      upstream:
+        replicaCount: 3
 ```
 
 In this example, we are doing three things:
 
 * Overriding the Flux timeout on our `HelmRelease` to be five minutes.
 * Adding a dependency on the `monitoring` HelmRelease in the `bigbang` namespace to ensure `podinfo` doesn't deploy until after `monitoring.`
-* Passing a value directly to the Podinfo chart to create three replicas.
+* Passing a value through the Podinfo package's `upstream` dependency to create three replicas.
 
 We could also specify a `postRenderers` value here, which is documented well in [this document](../../configuration/postrenderers.md).
 
-If you would like to have values for your extra package deployment adapt based on your Big Bang configuration, you could do something like what is listed in the following:
+To adapt a custom chart value to Big Bang configuration, merge this **umbrella
+values overlay** with the Podinfo source above. This example sets Podinfo's UI
+message based on the built-in Istio control plane setting:
 
 ```yaml
 packages:
   podinfo:
-    sourceType: git
-    git:
-      repo: https://github.com/stefanprodan/podinfo.git
-      tag: "6.3.4"
-      path: charts/podinfo
     values:
-      istio:
-        enabled: "{{ .Values.packages.istiod.enabled }}"
+      upstream:
+        ui:
+          message: '{{ if .Values.packages.istiod.enabled }}Istio enabled{{ else }}Istio disabled{{ end }}'
 ```
 
-In this example, Istio will only be configured for podinfo if Istio is enabled for Big Bang.
+Big Bang evaluates the template when rendering the package values Secret. This
+changes only the UI message; use the wrapper or a chart's own supported settings
+to configure mesh integration. The Istio setting does not indicate whether the
+mesh uses sidecars or ambient mode.
 
 #### Additional Scenarios
 
-In some cases, you may want to deploy an additional package to a namespace that already exists which can be done by setting the `<package>.namespace.create` value to false as shown below:
+To deploy a custom package into an existing namespace, set
+`<package>.namespace.create` to false. For example, create the `applications`
+namespace independently before using these **umbrella values**:
 
 ```yaml
 packages:
   podinfo:
-    enabled: true
-    sourceType: git
     namespace:
       create: false
       name: applications
     helmRelease:
       namespace: bigbang
+    enabled: true
+    sourceType: "git"
     git:
-      repo: https://github.com/stefanprodan/podinfo.git
-      path: charts/podinfo
-      tag: "6.3.4"
-    values: {}
+      repo: https://repo1.dso.mil/big-bang/product/maintained/podinfo.git
+      path: chart
+      tag: 6.17.0-bb.0
 ```
 
-This deploys Podinfo into an existing `applications` namespace. Create that
-namespace before reconciling the package.
+This creates the Podinfo HelmRelease in `bigbang` and targets the existing
+`applications` namespace. `istioCNI` and `ztunnel` are built-in packages; use
+their canonical `packages.istioCNI` and `packages.ztunnel` configuration rather
+than defining custom packages with those identities.
 
 Package namespaces can be assigned custom labels with `<package>.namespace.labels`. These labels are merged with labels rendered by Big Bang and can be used to set package-specific namespace metadata or override generated labels when needed:
 
@@ -104,48 +110,29 @@ packages:
         custom-label: custom-value
 ```
 
-It is also possible to disable the creation of the `imagePullSecret` by setting the `<package>.namespace.createRegistrySecret` to false:
+To use an existing registry pull Secret in the target namespace, set
+`<package>.namespace.createRegistrySecret` to false. For example:
 
 ```yaml
 packages:
   podinfo:
-    enabled: true
-    sourceType: git
-    namespace:
-      create: false
-      name: applications
-    helmRelease:
-      namespace: bigbang
-    git:
-      repo: https://github.com/stefanprodan/podinfo.git
-      path: charts/podinfo
-      tag: "6.3.4"
-    values: {}
-  podinfo-worker:
-    enabled: true
-    sourceType: git
     namespace:
       create: false
       name: applications
       createRegistrySecret: false
     helmRelease:
       namespace: bigbang
-    dependsOn:
-      - name: podinfo
-        namespace: bigbang
+    enabled: true
+    sourceType: "git"
     git:
-      repo: https://github.com/stefanprodan/podinfo.git
-      path: charts/podinfo
-      tag: "6.3.4"
-    values: {}
+      repo: https://repo1.dso.mil/big-bang/product/maintained/podinfo.git
+      path: chart
+      tag: 6.17.0-bb.0
 ```
 
-Both custom packages deploy into the existing `applications` namespace.
-`podinfo` creates the registry pull secret there; `podinfo-worker` reuses it and
-sets `createRegistrySecret: false` to avoid managing the same Secret twice.
-Both HelmReleases live in `bigbang`, which is also the namespace used by the
-explicit dependency. Use distinct custom package names; built-in names such as
-`ztunnel` select the built-in package contract.
+This suppresses Big Bang's registry Secret for this package's target namespace.
+Ensure any required pull Secret and workload references already exist there;
+another enabled package targeting the same namespace can still create a Secret.
 
 Another available feature is to have the package automatically deploy a secret containing the SSO certificate authority based on the global key for `sso` in the umbrella template by setting the `<package>.sso.enabled` to true.
 
@@ -156,9 +143,9 @@ packages:
       enabled: true
     sourceType: git
     git:
-      repo: https://github.com/stefanprodan/podinfo.git
-      tag: 6.3.4
-      path: charts/podinfo
+      repo: https://repo1.dso.mil/big-bang/product/maintained/podinfo.git
+      tag: 6.17.0-bb.0
+      path: chart
     flux:
       timeout: 5m
     postRenderers: []
@@ -193,12 +180,12 @@ packages:
     wrapper:
       enabled: true
     git:
-      repo: https://github.com/stefanprodan/podinfo.git
-      tag: 6.3.4
-      path: charts/podinfo
+      repo: https://repo1.dso.mil/big-bang/product/maintained/podinfo.git
+      tag: 6.17.0-bb.0
+      path: chart
 ```
 
-**NOTE:** The wrapper is an opt-in feature. Without enabling the wrapper, the `packages` will default to just deploying the pieces [mentioned above](#package-deployment).
+**NOTE:** The wrapper is an opt-in feature. Without enabling the wrapper, the `packages` will default to just deploying the pieces [mentioned above](#package-deployment). The maintained Podinfo package already includes bb-common integrations; avoid duplicating its routes and policies when using it to explore the wrapper. For example, the [quickstart](../../getting-started/quick-start.md#implementing-mission-applications-within-your-big-bang-environment) disables the package-owned inbound route when configuring the wrapper route.
 
 The package also has HelmRepository support for sourcing the artifacts from a HelmRepo (of normal or OCI type). Usage of HelmRepos is encouraged if you have access to these types of artifacts.
 
@@ -213,9 +200,9 @@ packages:
   podinfo:
     sourceType: git
     git:
-      repo: https://github.com/stefanprodan/podinfo.git
-      tag: 6.3.4
-      path: charts/podinfo
+      repo: https://repo1.dso.mil/big-bang/product/maintained/podinfo.git
+      tag: 6.17.0-bb.0
+      path: chart
     wrapper:
       enabled: true
     istio:
@@ -228,7 +215,7 @@ packages:
             port: 9898
 ```
 
-In this example, we are primarily adding a virtual service for ingress to our application (i.e., leveraging defaults to select the proper service). By using the wrapper we are also getting several default options including istio sidecar injection and STRICT mTLS.
+In this example, we are primarily adding a virtual service for ingress to our application (i.e., leveraging defaults to select the proper service). Namespace enrollment follows Big Bang's effective mesh mode: ambient enrollment when enabled, or sidecar injection in sidecar mode. Verify that the wrapper's policies and the workload's mesh configuration match your environment.
 
 There are more ways to modify the virtual service creation and mTLS config. Additional values can be referenced in the [wrapper chart istio section](https://repo1.dso.mil/big-bang/product/packages/wrapper/-/blob/6536759fef016db8b5504ad6c237f2daffe22844/chart/values.yaml#L31-75).
 
@@ -241,9 +228,9 @@ packages:
   podinfo:
     sourceType: git
     git:
-      repo: https://github.com/stefanprodan/podinfo.git
-      tag: 6.3.4
-      path: charts/podinfo
+      repo: https://repo1.dso.mil/big-bang/product/maintained/podinfo.git
+      tag: 6.17.0-bb.0
+      path: chart
     wrapper:
       enabled: true
     monitor:
@@ -266,9 +253,9 @@ packages:
   podinfo:
     sourceType: git
     git:
-      repo: https://github.com/stefanprodan/podinfo.git
-      tag: 6.3.4
-      path: charts/podinfo
+      repo: https://repo1.dso.mil/big-bang/product/maintained/podinfo.git
+      tag: 6.17.0-bb.0
+      path: chart
     wrapper:
       enabled: true
     network:
@@ -300,9 +287,9 @@ packages:
   podinfo:
     sourceType: git
     git:
-      repo: https://github.com/stefanprodan/podinfo.git
-      tag: 6.3.4
-      path: charts/podinfo
+      repo: https://repo1.dso.mil/big-bang/product/maintained/podinfo.git
+      tag: 6.17.0-bb.0
+      path: chart
     wrapper:
       enabled: true
     configMaps:
