@@ -147,5 +147,5 @@ tests:
       - contains:
           path: env
           content:
-            name: KC_TRUSTSTORE_PATHS
-            value: "/etc/ssl/certs/"
+            name: KC_HTTPS_CLIENT_AUTH
+            value: "request"
