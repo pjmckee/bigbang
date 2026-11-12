@@ -135,7 +135,14 @@ upstream:
   luaScripts:
     add_labels.lua: |
       function add_labels(tag, timestamp, record)
-        record["kubernetes"]["labels"]["cluster"] = "{{ $clusterName }}"
+        local k8s = record["kubernetes"]
+        if type(k8s) ~= "table" then
+          return 0, timestamp, record
+        end
+        if type(k8s["labels"]) ~= "table" then
+          k8s["labels"] = {}
+        end
+        k8s["labels"]["cluster"] = "{{ $clusterName }}"
         return 1, timestamp, record
       end
 
