@@ -67,14 +67,14 @@ sso:
       -----END CERTIFICATE-----
 
 
-    # # DigiCert certificate authority for keycloak.dev.bigbang.mil
-    # # Use this CA if you deployed Keycloak with *.dev.bigbang.mil certificate using docs/assets/configs/example/keycloak-dev-values.yaml
+    # # DigiCert certificate chain for Keycloak using the dso.mil certificate
+    # # Retrieved from repo1.dso.mil; also used by certificateAuthority.cert above.
     # certificate_authority: |
       # -----BEGIN CERTIFICATE-----
-      # MIIGMTCCBbegAwIBAgIQBrnSuF7lxC3ysEtaq6Bq6jAKBggqhkjOPQQDAzBZMQsw
+      # MIIGMDCCBbegAwIBAgIQA0PzBwNpF9gO+BOnSlPKKzAKBggqhkjOPQQDAzBZMQsw
       # CQYDVQQGEwJVUzEVMBMGA1UEChMMRGlnaUNlcnQgSW5jMTMwMQYDVQQDEypEaWdp
-      # Q2VydCBHbG9iYWwgRzMgVExTIEVDQyBTSEEzODQgMjAyMCBDQTEwHhcNMjYwNDA5
-      # MDAwMDAwWhcNMjYxMDI0MjM1OTU5WjBrMQswCQYDVQQGEwJVUzEdMBsGA1UECBMU
+      # Q2VydCBHbG9iYWwgRzMgVExTIEVDQyBTSEEzODQgMjAyMCBDQTEwHhcNMjYwOTMw
+      # MDAwMDAwWhcNMjcwMzA1MjM1OTU5WjBrMQswCQYDVQQGEwJVUzEdMBsGA1UECBMU
       # RGlzdHJpY3Qgb2YgQ29sdW1iaWExEzARBgNVBAcTCldhc2hpbmd0b24xFjAUBgNV
       # BAoTDVUuUyBBaXIgRm9yY2UxEDAOBgNVBAMTB2Rzby5taWwwdjAQBgcqhkjOPQIB
       # BgUrgQQAIgNiAAREfIQCwTqm+7NtAAb1/vcHY9sFdvTwjoxRRAwQ//8isAgtbGZO
@@ -94,32 +94,38 @@ sso:
       # AYYYaHR0cDovL29jc3AuZGlnaWNlcnQuY29tMFEGCCsGAQUFBzAChkVodHRwOi8v
       # Y2FjZXJ0cy5kaWdpY2VydC5jb20vRGlnaUNlcnRHbG9iYWxHM1RMU0VDQ1NIQTM4
       # NDIwMjBDQTEtMi5jcnQwDAYDVR0TAQH/BAIwADCCAX8GCisGAQQB1nkCBAIEggFv
-      # BIIBawFpAHYAwjF+V0UZo0XufzjespBB68fCIVoiv3/Vta12mtkOUs0AAAGdc/il
-      # ogAABAMARzBFAiEApld/Inpf4Jvi8RdD0g65EnEN0e4kq8RhbvQiKCq7cPACIA98
-      # iX8wtYZrX4LRW+9pPDnHfvv78Y64RTIN0JU5TN3fAHcA1219ENGn9XfCx+lf1wC/
-      # +YLJM1pl4dCzAXMXwMjFaXcAAAGdc/ilmgAABAMASDBGAiEAj24un1WdVJA/rusy
-      # 6o7Upz98mIDgftwDuuhozUGTDDECIQDo7CNKX1ovIR+FPUIYD7pQfCnrM61/MCgR
-      # LoMHZtejvQB2AJROQ4f67MHvgfMZJCaoGGUBx9NfOAIBP3JnfVU3LhnYAAABnXP4
-      # pbIAAAQDAEcwRQIhALOAcFto4eVc2cl0rEjmil+7gkT1NlS2ZxnDi6uNiCGIAiBR
-      # RsKbYDv9QiWgFQS/RHCqex6vck2umljkW2qws7xs0zAKBggqhkjOPQQDAwNoADBl
-      # AjAuFKjIsldDjBMqLyaerAn24Cjs5YD6n8FEzDc38yxlcvNXO8xRKe9ASyXQCzdR
-      # h6YCMQDwDTiOSJJPVi8dF4ANOT1xMu5AbEd3eROqWBLMAz+WZgxeDRSV60d1p2uV
-      # +xo5J/I=
+      # BIIBawFpAHcATGPcmOWcHauI9h6KPd6uj6tEozd7X5uUw/uhnPzBviYAAAGg8CXm
+      # 2wAABAMASDBGAiEA5p/yMfY2QfupBZq7yS5rrJ559OY9W7xueUIkt053NdECIQDk
+      # IMRiyYA4oGPIb6LK0DG/GrMVaLU2G25Qwq0oMuWRNwB2ANbVjanQF1Pzakqgx1dJ
+      # Aq/rx9ws04zZ92TIDIkZHp8CAAABoPAl5tkAAAQDAEcwRQIhAO20Q10b91UaOuFQ
+      # UXhxAQkPX1MOYD2QsmKtw3Zl/rfvAiA3mPZAd8ZmrnYJmW97tuxNliHGcWbU1+ew
+      # RD5ui5OyFwB2AETCvQzpFA5kpclKAZMKWqG7NZcOAO4RFoloKhxE17VmAAABoPAl
+      # 5wsAAAQDAEcwRQIgdsts+sToZML8/rLTZyldY4DUfj3wjDh0wo7vfrLa+s8CIQDx
+      # yBk0LEMVs+YqKPQJ5nlGWFAUQpCrK8sYl/17WJevXTAKBggqhkjOPQQDAwNnADBk
+      # AjBupmj39+tKFz/Uyxvg3QoFEUFuQNppeXzQIGENj4JMkL+Jkmm0fX0vQbskSTJS
+      # C0ICMGKG8F04DPYdDX0A8oTJVLaTZn59Du2i0oAjy0AbTHosI1LBrQC6XgBals1p
+      # 6t0X4w==
       # -----END CERTIFICATE-----
       # -----BEGIN CERTIFICATE-----
-      # MIICPzCCAcWgAwIBAgIQBVVWvPJepDU1w6QP1atFcjAKBggqhkjOPQQDAzBhMQsw
+      # MIIDeTCCAv+gAwIBAgIQCwDpLU1tcx/KMFnHyx4YhjAKBggqhkjOPQQDAzBhMQsw
       # CQYDVQQGEwJVUzEVMBMGA1UEChMMRGlnaUNlcnQgSW5jMRkwFwYDVQQLExB3d3cu
       # ZGlnaWNlcnQuY29tMSAwHgYDVQQDExdEaWdpQ2VydCBHbG9iYWwgUm9vdCBHMzAe
-      # Fw0xMzA4MDExMjAwMDBaFw0zODAxMTUxMjAwMDBaMGExCzAJBgNVBAYTAlVTMRUw
-      # EwYDVQQKEwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5jb20x
-      # IDAeBgNVBAMTF0RpZ2lDZXJ0IEdsb2JhbCBSb290IEczMHYwEAYHKoZIzj0CAQYF
-      # K4EEACIDYgAE3afZu4q4C/sLfyHS8L6+c/MzXRq8NOrexpu80JX28MzQC7phW1FG
-      # fp4tn+6OYwwX7Adw9c+ELkCDnOg/QW07rdOkFFk2eJ0DQ+4QE2xy3q6Ip6FrtUPO
-      # Z9wj/wMco+I+o0IwQDAPBgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIBhjAd
-      # BgNVHQ4EFgQUs9tIpPmhxdiuNkHMEWNpYim8S8YwCgYIKoZIzj0EAwMDaAAwZQIx
-      # AK288mw/EkrRLTnDCgmXc/SINoyIJ7vmiI1Qhadj+Z4y3maTD/HMsQmP3Wyr+mt/
-      # oAIwOWZbwmSNuJ5Q3KjVSaLtx9zRSX8XAbjIho9OjIgrqJqpisXRAL34VOKa5Vt8
-      # sycX
+      # Fw0yMTA0MTQwMDAwMDBaFw0zMTA0MTMyMzU5NTlaMFkxCzAJBgNVBAYTAlVTMRUw
+      # EwYDVQQKEwxEaWdpQ2VydCBJbmMxMzAxBgNVBAMTKkRpZ2lDZXJ0IEdsb2JhbCBH
+      # MyBUTFMgRUNDIFNIQTM4NCAyMDIwIENBMTB2MBAGByqGSM49AgEGBSuBBAAiA2IA
+      # BHipnHWuiF1jpK1dhtgQSdavklljQyOF9EhlMM1KNJWmDj7ZfAjXVwUoSJ4Lq+vC
+      # 05ae7UXSi4rOAUsXQ+Fzz21zSDTcAEYJtVZUyV96xxMH0GwYF2zK28cLJlYujQf1
+      # Z6OCAYIwggF+MBIGA1UdEwEB/wQIMAYBAf8CAQAwHQYDVR0OBBYEFIoj655r1/k3
+      # XfltITl2mqFn3hCoMB8GA1UdIwQYMBaAFLPbSKT5ocXYrjZBzBFjaWIpvEvGMA4G
+      # A1UdDwEB/wQEAwIBhjAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwdgYI
+      # KwYBBQUHAQEEajBoMCQGCCsGAQUFBzABhhhodHRwOi8vb2NzcC5kaWdpY2VydC5j
+      # b20wQAYIKwYBBQUHMAKGNGh0dHA6Ly9jYWNlcnRzLmRpZ2ljZXJ0LmNvbS9EaWdp
+      # Q2VydEdsb2JhbFJvb3RHMy5jcnQwQgYDVR0fBDswOTA3oDWgM4YxaHR0cDovL2Ny
+      # bDMuZGlnaWNlcnQuY29tL0RpZ2lDZXJ0R2xvYmFsUm9vdEczLmNybDA9BgNVHSAE
+      # NjA0MAsGCWCGSAGG/WwCATAHBgVngQwBATAIBgZngQwBAgEwCAYGZ4EMAQICMAgG
+      # BmeBDAECAzAKBggqhkjOPQQDAwNoADBlAjB+Jlhu7ojsDN0VQe56uJmZcNFiZU+g
+      # IJ5HsVvBsmcxHcxyeq8ickBCbmWE/odLDxkCMQDmv9auNIdbP2fHHahv1RJ4teaH
+      # MUSpXca4eMzP79QyWBH/OoUGPB2Eb9P1+dozHKQ=
       # -----END CERTIFICATE-----
   saml:
     # Retrieve from https://login.dso.mil/auth/realms/baby-yoda/protocol/saml/descriptor
