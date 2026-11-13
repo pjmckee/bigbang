@@ -1518,11 +1518,11 @@ packages:
     git:
       repo: https://repo1.dso.mil/big-bang/product/packages/authservice.git
       path: "./chart"
-      tag: "1.1.8-bb.7"
+      tag: "1.1.8-bb.8"
     helmRepo:
       repoName: "registry1"
       chartName: "authservice"
-      tag: "1.1.8-bb.7"
+      tag: "1.1.8-bb.8"
 
     # -- Flux reconciliation overrides specifically for the Authservice Package
     flux: {}
