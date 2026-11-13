@@ -1468,18 +1468,18 @@ packages:
               # Download the custom registration config needed for
               # the p1 auth plugin.
               curl -fsSL \
-                https://repo1.dso.mil/big-bang/product/packages/keycloak/-/raw/154fa5faa4077e0d169544a09c922670d564cacd/docs/test-data/custom-registration-config.yaml \
+                https://repo1.dso.mil/big-bang/product/packages/keycloak/-/raw/257919d709ad3135d43e201db185037ab4731ce1/docs/test-data/custom-registration-config.yaml \
                 -o /opt/keycloak/conf/custom-registration-config.yaml
 
               # Download a quarkus.properties file to handle particular
               # routing requirements for the p1 auth plugin.
               curl -fsSL \
-                https://repo1.dso.mil/big-bang/product/packages/keycloak/-/raw/154fa5faa4077e0d169544a09c922670d564cacd/docs/test-data/quarkus.properties \
+                https://repo1.dso.mil/big-bang/product/packages/keycloak/-/raw/257919d709ad3135d43e201db185037ab4731ce1/docs/test-data/quarkus.properties \
                 -o /opt/keycloak/conf/quarkus.properties
 
               # Download the test realm config and remove the Conditional OTP execution
               curl -fsSL \
-                https://repo1.dso.mil/big-bang/product/packages/keycloak/-/raw/154fa5faa4077e0d169544a09c922670d564cacd/docs/test-data/realm.json \
+                https://repo1.dso.mil/big-bang/product/packages/keycloak/-/raw/257919d709ad3135d43e201db185037ab4731ce1/docs/test-data/realm.json \
                 | jq '
                 .authenticationFlows |= map(
                   if .id == "cdf1be21-4140-4652-9d68-3b60742cc8ad" then
