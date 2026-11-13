@@ -2106,11 +2106,11 @@ packages:
     git:
       repo: https://repo1.dso.mil/big-bang/product/packages/velero.git
       path: "./chart"
-      tag: "12.2.3-bb.0"
+      tag: "12.2.5-bb.0"
     helmRepo:
       repoName: "registry1"
       chartName: "velero"
-      tag: "12.2.3-bb.0"
+      tag: "12.2.5-bb.0"
 
     # -- Flux reconciliation overrides specifically for the Velero Package
     flux: {}
