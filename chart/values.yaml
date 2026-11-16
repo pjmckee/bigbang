@@ -2429,12 +2429,12 @@ packages:
 
     git:
       repo: https://repo1.dso.mil/big-bang/product/packages/mimir.git
-      tag: "6.2.2-bb.2"
+      tag: "6.2.2-bb.3"
       path: "./chart"
     helmRepo:
       repoName: "registry1"
       chartName: "mimir"
-      tag: "6.2.2-bb.2"
+      tag: "6.2.2-bb.3"
 
     # -- Enable Mimir Enterprise
     enterprise:
