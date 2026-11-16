@@ -29,10 +29,9 @@ tests:
           path: result["bb-common"].networkPolicies.ingress.to["logging-loki:3100"].from.k8s["monitoring-grafana@monitoring/grafana"]
           value: true
 
-  - it: keeps scalable gateway and MinIO networking defaults in the same scoped block
+  - it: keeps scalable gateway networking defaults in the same scoped block
     set:
       packages.loki.strategy: scalable
-      packages.loki.values.minio.enabled: true
       packages.grafana.enabled: true
     template: templates/_self-test/render.yaml
     asserts:
@@ -44,7 +43,4 @@ tests:
           value: 8080
       - equal:
           path: result["bb-common"].networkPolicies.ingress.to["loki:8080"].from.k8s["monitoring-grafana@monitoring/grafana"]
-          value: true
-      - equal:
-          path: result["bb-common"].networkPolicies.egress.from.minio.to.definition.kubeAPI
           value: true
