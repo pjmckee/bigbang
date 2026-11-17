@@ -1196,11 +1196,11 @@ packages:
     git:
       repo: https://repo1.dso.mil/big-bang/product/packages/prometheus-operator-crds.git
       path: "./chart"
-      tag: 33.0.2-bb.0
+      tag: 33.0.2-bb.1
     helmRepo:
       repoName: "registry1"
       chartName: "prometheus-operator-crds"
-      tag: 33.0.2-bb.0
+      tag: 33.0.2-bb.1
     # -- Values to passthrough to the Prometheus Operator CRDs chart
     values: {}
     # -- Flux reconciliation overrides specifically for the Prometheus Operator CRDs Package
@@ -1224,11 +1224,11 @@ packages:
     git:
       repo: https://repo1.dso.mil/big-bang/product/packages/monitoring.git
       path: "./chart"
-      tag: "93.2.2-bb.0"
+      tag: "93.3.0-bb.0"
     helmRepo:
       repoName: "registry1"
       chartName: "monitoring"
-      tag: "93.2.2-bb.0"
+      tag: "93.3.0-bb.0"
 
     # -- Flux reconciliation overrides specifically for the Monitoring Package
     flux:
