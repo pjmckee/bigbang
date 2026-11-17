@@ -1715,6 +1715,15 @@ packages:
       enabled: false
       client_id: dev_00eb8904-5b88-4c68-ad67-cec0d2e07aa6_thanos
     values:
+      # Keep storage E2E settings scoped to disposable CI deployments.
+      upstream:
+        compactor:
+          extraFlags:
+            - --wait-interval=15s
+            - --downsampling.disable
+        storegateway:
+          extraFlags:
+            - --sync-block-duration=15s
       bb-common:
         istio:
           serviceEntries:
@@ -1768,6 +1777,7 @@ packages:
                 from:
                   k8s:
                     thanos/thanos-cypress-test: true
+                    thanos/thanos-script-test: true
       bbtests:
         enabled: true
         cypress:
@@ -1775,9 +1785,20 @@ packages:
             cypress_prometheus_integration_enabled: 'true'
         scripts:
           envs:
+            THANOS_STORAGE_E2E: "true"
+            THANOS_STORAGE_TIMEOUT: "420"
+            THANOS_QUERY_URL: "http://thanos-query:9090"
             THANOS_S3_ENDPOINT: "http://garage:3900"
             THANOS_S3_ACCESS_KEY: "GKbb0000000000000000000000"
             THANOS_S3_SECRET_KEY: "bb00000000000000000000000000000000000000000000000000000000000000"
+          additionalVolumes:
+            - name: storage-fixtures
+              configMap:
+                name: '{{ .Release.Name }}-storage-fixtures'
+          additionalVolumeMounts:
+            - name: storage-fixtures
+              mountPath: /storage-fixtures
+              readOnly: true
 
   # ----------------------------------------------------------------------------------------------------------------------
   # External Secrets
