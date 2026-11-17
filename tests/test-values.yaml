@@ -1402,19 +1402,15 @@ packages:
   velero:
     enabled: false
     values:
-      # Minio is only enabled for velero in our test-values so including the netpol required for it here as well
+      # Garage runs outside the cluster on the dev docker network
       bb-common:
         networkPolicies:
           egress:
             from:
               velero:
                 to:
-                  k8s:
-                    minio/minio-instance:9000:
-                      enabled: true
-                      podSelector:
-                        matchLabels:
-                          v1.min.io/tenant: minio-minio-minio-instance
+                  cidr:
+                    172.30.0.0/16:3900: true
       upstream:
         configuration:
           backupStorageLocation:
@@ -1422,9 +1418,9 @@ packages:
             provider: aws
             default: true
             config:
-              region: velero
+              region: garage
               s3ForcePathStyle: "true"
-              s3Url: http://minio.minio.svc.cluster.local
+              s3Url: http://garage:3900
             annotations:
               "helm.sh/hook": post-install,post-upgrade,post-rollback
               "helm.sh/hook-delete-policy": before-hook-creation
@@ -1432,13 +1428,13 @@ packages:
           - name: default
             provider: aws
             config:
-              region: velero
+              region: garage
         credentials:
           secretContents:
             cloud: |
               [default]
-              aws_access_key_id = minio
-              aws_secret_access_key = minio123
+              aws_access_key_id = GKbb0000000000000000000000
+              aws_secret_access_key = bb00000000000000000000000000000000000000000000000000000000000000
       cleanUpCRDs: true
       bbtests:
         enabled: true
