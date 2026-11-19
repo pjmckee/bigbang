@@ -40,6 +40,7 @@ PUBLIC_SUBDOMAINS=( # Subdomains that use the public gateway by default
   "grafana"
   "harbor"
   "headlamp"
+  "kasten"
   "kiali"
   "kibana"
   "loki"

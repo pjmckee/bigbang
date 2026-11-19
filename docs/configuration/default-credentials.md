@@ -17,6 +17,7 @@ The applications in the table below provide both SSO and built-in authentication
 | Package (Application) | Default Username | Default Password | Additional Notes |
 | --------------------- | ---------------- | ---------------- | ---------------- |
 | Kiali | N/A | (randomly generated) | Use `kubectl -n kiali create token kiali-service-account` to create a temporary token |
+| Kasten | N/A | (randomly generated) | Sign in with the token of a service account that has Kasten RBAC (for example, bound to the `k10-admin` ClusterRole). Use `kubectl -n kasten-io create token <service account>` to create a temporary token. See the [Kasten package page](../packages/addons/kasten.md) |
 | Logging (Kibana) | `elastic` | (randomly generated) | Use `kubectl get secrets -n logging logging-ek-es-elastic-user -o go-template='{{.data.elastic \| base64decode}}'` to get the password |
 | Grafana | `admin` | `prom-operator` | Default password can be overridden with Helm values `packages.grafana.values.adminPassword` |
 | Twistlock | `admin` | `change_this_password` | Admin account will be automatically setup on fresh installs if `init.enabled` is `true`.  Default password can be overridden by setting `packages.twistlock.values.console.credentials.password` |

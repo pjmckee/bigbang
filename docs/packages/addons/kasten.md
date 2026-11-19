@@ -79,7 +79,12 @@ When `networkPolicies.enabled` is true (the default), the namespace is default-d
 | Ingress | Prometheus, Alloy metrics | 8000-8003 | Metrics |
 | Egress | Kubernetes API | 443/6443 | Kasten controllers |
 | Egress | `networkPolicies.egress.definitions.storage-subnets` | 443 | Object storage for location profiles |
-| Egress | SSO provider (when SSO is enabled) | 443 | OIDC sign-in |
+| Egress | SSO provider (when SSO is enabled) | 443 | OIDC sign-in, from `auth-svc` only |
+| Egress | Tempo (when Tempo is enabled) | 9411 | Trace export from Istio sidecars |
+
+The object storage rule applies to every pod in `kasten-io`, because the Kasten services and the short-lived worker
+pods they start all read and write backup data. With the default `storage-subnets` definition (`0.0.0.0/0` on 443),
+that is any HTTPS endpoint, so narrow the definition to your storage endpoints in production.
 
 Kasten's own NetworkPolicies are turned off when Big Bang NetworkPolicies are on, because they allow the gateway and
 aggregated API from every namespace.
@@ -90,7 +95,8 @@ When Prometheus or Alloy metrics scraping is enabled:
 
 - A ServiceMonitor scrapes every Kasten service. Labels are adjusted to match Kasten's own Prometheus, so the upstream
   dashboards work against Big Bang Prometheus.
-- A PrometheusRule alerts on missing metrics, down services, and pods that are not ready.
+- A PrometheusRule alerts on missing metrics, down services, pods that are not ready, and failed Kasten actions
+  (backup, export, restore).
 - With Grafana enabled, the Kasten dashboards ("Kasten Health", "Kasten Catalog", and "Kasten REST API") are installed, and the Kasten UI links to Grafana.
 
 Kasten keeps its own Prometheus (`prometheus-server` in `kasten-io`), which its dashboard and reports use. Do not disable it.
@@ -108,13 +114,28 @@ Big Bang adds these Kyverno policy exceptions when Kasten is enabled:
 | Exception | Policy | Pods | Why |
 | --- | --- | --- | --- |
 | `kasten-upgrade-init` | `restrict-capabilities` | `catalog-svc`, `jobs-svc`, `logging-svc`, `metering-svc` in `kasten-io` | The `upgrade-init` init container adds `CHOWN` and `FOWNER` to fix ownership of existing data on upgrade |
+| `kasten-auto-mount` | `disallow-auto-mount-service-account-token` | All pods in `kasten-io` | Every Kasten service has its own service account and calls the Kubernetes API with its token; the upstream chart cannot turn automounting off |
+
+Kasten also starts short-lived worker pods, in `kasten-io` and in the namespaces it backs up, and those pods are
+subject to the same policies. Kanister blueprint actions run as root by default
+(`upstream.forceRootInBlueprintActions`), which `require-non-root-user` denies. Set that value to `false`, or add a
+policy exception for the namespaces involved, before you use blueprints.
+
+### OpenShift
+
+When `openshift` is true, Big Bang sets `upstream.scc.create` so that Kasten installs its SecurityContextConstraints,
+and the package adds the Istio CNI NetworkAttachmentDefinition to `kasten-io`.
 
 ### Single Sign-On (SSO)
 
-Without SSO, the dashboard requires a Kubernetes service account token. Create one with:
+Without SSO, the dashboard requires a Kubernetes service account token. Kasten grants access through Kubernetes RBAC,
+so create a service account, bind it to the Kasten roles the chart installs, and create a token for it:
 
 ```shell
-kubectl -n kasten-io create token gateway --duration=24h
+kubectl -n kasten-io create serviceaccount dashboard-admin
+kubectl create clusterrolebinding kasten-dashboard-admin --clusterrole=k10-admin --serviceaccount=kasten-io:dashboard-admin
+kubectl -n kasten-io create rolebinding dashboard-admin --role=k10-ns-admin --serviceaccount=kasten-io:dashboard-admin
+kubectl -n kasten-io create token dashboard-admin --duration=24h
 ```
 
 To sign in with Keycloak (or another OIDC provider), create a client whose redirect URI is
@@ -137,18 +158,30 @@ packages:
             - <group>
 ```
 
+Big Bang then configures Kasten's OIDC sign-in as follows:
+
+- The provider URL is the global `sso.url` (or `sso.oidc.host` and `sso.oidc.realm`).
+- The requested scopes are `openid profile email`. Keycloak rejects a scope the client does not define, so `groups` is
+  not requested. Add a group membership mapper to the client so that the token carries the groups claim. To request
+  other scopes, set `packages.kasten.values.upstream.auth.oidcAuth.scopes`.
+- The user name and group claims come from `sso.oidc.claims.email` and `sso.oidc.claims.groups`.
+- When `sso.certificateAuthority.cert` is set, Big Bang creates a ConfigMap with that certificate in `kasten-io` and
+  points Kasten at it (`upstream.cacertconfigmap`), so Kasten trusts an identity provider with a private certificate
+  authority. Kasten adds the certificate to its trust store for all outbound TLS, including object storage.
+
 ## Values consumers may need to set
 
 | Value | When |
 | --- | --- |
 | `networkPolicies.egress.definitions.storage-subnets` | Narrow object storage egress from `0.0.0.0/0:443` to your endpoints, or add the port your storage uses |
-| `packages.kasten.values.bb-common.networkPolicies.egress.from["*"].to.k8s` | In-cluster object storage, such as `minio/minio-instance:9000` |
+| `packages.kasten.values.bb-common.networkPolicies.egress.from["*"].to` | Object storage that the definition above does not cover: `k8s` for an in-cluster service, or `cidr` for an address and port such as `172.30.0.0/16:3900` |
 | `packages.kasten.values.bb-common.routes.outbound` | Sidecar mode only: a ServiceEntry for each external object storage host, because the Sidecar resource blocks unknown hosts (`REGISTRY_ONLY`) |
 | `packages.kasten.values.upstream.global.persistence.*` | PVC sizes and StorageClass |
 | `packages.kasten.values.upstream.license` | License for more than 5 worker nodes |
 | `packages.kasten.values.upstream.eula` | Accept the EULA at install time (`accept`, `company`, `email`) instead of in the dashboard |
 | `packages.kasten.values.upstream.auth.k10AdminUsers` / `k10AdminGroups` | Who gets Kasten admin rights |
-| `packages.kasten.releaseName` | Release name; also changes the dashboard path. Defaults to `k10` |
+| `packages.kasten.values.upstream.forceRootInBlueprintActions` | Set to `false` so Kanister blueprint pods do not run as root (see [Kyverno](#kyverno)) |
+| `packages.kasten.releaseName` | Release name. Defaults to `k10`. Changing it also moves the dashboard and Kasten's own Prometheus to `/<release name>/` |
 
 All upstream chart values are available under `packages.kasten.values.upstream`; see the
 [upstream values](https://artifacthub.io/packages/helm/kasten/k10?modal=values).
@@ -172,4 +205,5 @@ See [Licensing](../../concepts/licensing.md).
 ## Dependencies
 
 - A default StorageClass.
-- Optional: a CSI driver with snapshot support, object storage (for example MinIO with `packages.minio`), and Keycloak for SSO.
+- Optional: a CSI driver with snapshot support, S3-compatible or other object storage for location profiles
+  (see [Big Bang storage options](../../community/development/bigbang-storage-options.md)), and Keycloak for SSO.
