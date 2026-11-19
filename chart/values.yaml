@@ -1619,11 +1619,11 @@ packages:
     git:
       repo: https://repo1.dso.mil/big-bang/product/packages/gitlab.git
       path: "./chart"
-      tag: "10.5.4-bb.0"
+      tag: "10.5.7-bb.0"
     helmRepo:
       repoName: "registry1"
       chartName: "gitlab"
-      tag: "10.5.4-bb.0"
+      tag: "10.5.7-bb.0"
 
     # -- Flux reconciliation overrides specifically for the Gitlab Package
     flux: {}
