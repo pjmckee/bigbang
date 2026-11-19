@@ -12,5 +12,7 @@ packages:
     enabled: true
   velero:
     enabled: true
+  kasten:
+    enabled: true
   headlamp:
     enabled: true
