@@ -15,7 +15,6 @@ metadata:
     checksum/bigbang-values: {{ include (print $.Template.BasePath "/kasten/values.yaml") . | sha256sum }}
 spec:
   targetNamespace: kasten-io
-  # Kasten serves its dashboard and Prometheus under /<release name>/ and its documentation assumes "k10".
   releaseName: {{ include "bigbang.kasten.releaseName" . }}
   {{- include "bigbang.helmRelease.chartSpec" (dict "name" "kasten" "package" .Values.packages.kasten "root" .) | nindent 2 }}
 

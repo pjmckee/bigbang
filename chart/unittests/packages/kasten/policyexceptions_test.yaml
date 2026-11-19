@@ -18,6 +18,12 @@ tests:
       - matchRegex:
           path: additionalPolicyExceptions.kasten-upgrade-init.spec.matchConditions[0].expression
           pattern: "kasten-io"
+      - equal:
+          path: additionalPolicyExceptions.kasten-auto-mount.spec.policyRefs[0].name
+          value: disallow-auto-mount-service-account-token
+      - equal:
+          path: additionalPolicyExceptions.kasten-auto-mount.spec.matchConditions[0].expression
+          value: (object.metadata.namespace == 'kasten-io')
 
   - it: should not add the Kasten policy exceptions when Kasten is disabled
     postRenderer:
@@ -30,3 +36,5 @@ tests:
     asserts:
       - notExists:
           path: additionalPolicyExceptions.kasten-upgrade-init
+      - notExists:
+          path: additionalPolicyExceptions.kasten-auto-mount

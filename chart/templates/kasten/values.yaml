@@ -15,10 +15,10 @@
 {{- $metricsEnabled := eq (include "metricScrapingEnabled" .) "true" }}
 {{- $releaseName := include "bigbang.kasten.releaseName" . }}
 {{- $pkgValues := default (dict) .Values.packages.kasten.values }}
-{{- /* Kasten's own NetworkPolicies allow the gateway and aggregated API from any namespace.
-       Turn them off whenever bb-common NetworkPolicies are rendered for this package. */ -}}
+{{- /* Kasten's own NetworkPolicies are turned off whenever bb-common NetworkPolicies are rendered for this package. */ -}}
 {{- $bbNetpols := dig "bb-common" "networkPolicies" "enabled" (eq (include "networkPoliciesEnabled" .) "true") $pkgValues }}
 {{- $ssoEnabled := .Values.packages.kasten.sso.enabled }}
+{{- $ssoCAEnabled := eq (include "bigbang.kasten.ssoCAEnabled" .) "true" }}
 
 global:
   domain: {{ $domainName }}
@@ -47,6 +47,8 @@ networkPolicies:
     from:
       "*":
         to:
+          k8s:
+            tempo/tempo:9411: {{ .Values.packages.tempo.enabled }}
           definition:
             kubeAPI: true
             storage-subnets: true
@@ -101,10 +103,30 @@ upstream:
   prometheus:
     networkPolicy:
       enabled: {{ not $bbNetpols }}
+    {{- if ne $releaseName "k10" }}
+    # The upstream defaults assume the release is named k10
+    server:
+      baseURL: /{{ $releaseName }}/prometheus/
+      prefixURL: /{{ $releaseName }}/prometheus
+    {{- end }}
+
+  {{- if .Values.openshift }}
+  scc:
+    create: true
+  {{- end }}
+
+  {{- if $ssoCAEnabled }}
+  cacertconfigmap:
+    name: {{ include "bigbang.kasten.ssoCAName" . }}
+  {{- end }}
 
   global:
     image:
       pullPolicy: {{ .Values.imagePullPolicy }}
+    {{- if not (include "imagePullSecret" .) }}
+    # The package defaults to private-registry
+    imagePullSecret: ""
+    {{- end }}
     {{- if $istioEnabled }}
     podAnnotations:
       {{ include "istioAnnotation" . }}
@@ -123,16 +145,16 @@ upstream:
       enabled: false
     oidcAuth:
       enabled: true
-      providerURL: {{ .Values.sso.url }}
+      providerURL: {{ include "sso.url" . }}
       redirectURL: https://kasten.{{ $domainName }}
-      scopes: "openid profile email groups"
+      # Keycloak rejects scopes the client does not define, so "groups" is not requested
+      scopes: "openid profile email"
       prompt: login
       clientID: {{ .Values.packages.kasten.sso.client_id }}
       clientSecret: {{ .Values.packages.kasten.sso.client_secret }}
-      usernameClaim: email
-      groupClaim: groups
+      usernameClaim: {{ dig "oidc" "claims" "email" "email" .Values.sso }}
+      groupClaim: {{ dig "oidc" "claims" "groups" "groups" .Values.sso }}
     {{- else }}
-    # Without SSO, require a Kubernetes service account token to sign in to the dashboard.
     tokenAuth:
       enabled: true
     {{- end }}

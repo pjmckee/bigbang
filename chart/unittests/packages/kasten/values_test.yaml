@@ -110,6 +110,24 @@ tests:
       - equal:
           path: defaults.bbtests.scripts.envs.DASHBOARD_PATH
           value: kasten
+      - equal:
+          path: defaults.upstream.prometheus.server.baseURL
+          value: /kasten/prometheus/
+      - equal:
+          path: defaults.upstream.prometheus.server.prefixURL
+          value: /kasten/prometheus
+
+  - it: should leave the upstream Prometheus paths alone for the default release name
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData.defaults' - | yq eval '.'"
+    set:
+      packages.kasten.enabled: true
+    asserts:
+      - notExists:
+          path: upstream.prometheus.server
 
   - it: should not create the dashboard route when Istio is disabled
     postRenderer:
@@ -218,11 +236,92 @@ tests:
           path: defaults.upstream.auth.oidcAuth.redirectURL
           value: https://kasten.dev.bigbang.mil
       - equal:
+          path: defaults.upstream.auth.oidcAuth.scopes
+          value: openid profile email
+      - equal:
+          path: defaults.upstream.auth.oidcAuth.usernameClaim
+          value: email
+      - equal:
+          path: defaults.upstream.auth.oidcAuth.groupClaim
+          value: groups
+      - equal:
           path: common.bb-common.networkPolicies.egress.from.auth-svc.to.definition.sso
           value: true
       - equal:
           path: common.bb-common.routes.outbound.sso.hosts[0]
           value: login.example.mil
+      - notExists:
+          path: defaults.upstream.cacertconfigmap
+
+  - it: should build the OIDC provider URL and egress host from sso.oidc.host and sso.oidc.realm
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData' - | yq eval '{\"common\": (.common | from_yaml), \"defaults\": (.defaults | from_yaml)}'"
+    set:
+      packages.kasten.enabled: true
+      packages.kasten.sso.enabled: true
+      packages.kasten.sso.client_id: kasten-client
+      packages.kasten.sso.client_secret: kasten-secret
+      sso.oidc.host: idp.example.mil
+      sso.oidc.realm: other
+    asserts:
+      - equal:
+          path: defaults.upstream.auth.oidcAuth.providerURL
+          value: https://idp.example.mil/auth/realms/other
+      - equal:
+          path: common.bb-common.routes.outbound.sso.hosts[0]
+          value: idp.example.mil
+
+  - it: should use the claim names from sso.oidc.claims
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData.defaults' - | yq eval '.'"
+    set:
+      packages.kasten.enabled: true
+      packages.kasten.sso.enabled: true
+      packages.kasten.sso.client_id: kasten-client
+      sso.oidc.claims.email: mail
+      sso.oidc.claims.groups: roles
+    asserts:
+      - equal:
+          path: upstream.auth.oidcAuth.usernameClaim
+          value: mail
+      - equal:
+          path: upstream.auth.oidcAuth.groupClaim
+          value: roles
+
+  - it: should point Kasten at the SSO certificate authority ConfigMap when a certificate is provided
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData.defaults' - | yq eval '.'"
+    set:
+      packages.kasten.enabled: true
+      packages.kasten.sso.enabled: true
+      packages.kasten.sso.client_id: kasten-client
+      sso.certificateAuthority.cert: test-ca-certificate
+    asserts:
+      - equal:
+          path: upstream.cacertconfigmap.name
+          value: tls-ca-sso
+
+  - it: should not point Kasten at a certificate authority ConfigMap when SSO is disabled
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData.defaults' - | yq eval '.'"
+    set:
+      packages.kasten.enabled: true
+      sso.certificateAuthority.cert: test-ca-certificate
+    asserts:
+      - notExists:
+          path: upstream.cacertconfigmap
 
   - it: should enable monitoring and Grafana dashboards when monitoring and Grafana are enabled
     postRenderer:
@@ -306,3 +405,93 @@ tests:
       - equal:
           path: upstream.global.image.pullPolicy
           value: Always
+
+  - it: should keep the package's private-registry pull secret when registry credentials are set
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData.defaults' - | yq eval '.'"
+    set:
+      packages.kasten.enabled: true
+      registryCredentials:
+        registry: registry1.dso.mil
+        username: user
+        password: pass
+    asserts:
+      - notExists:
+          path: upstream.global.imagePullSecret
+
+  - it: should clear the pull secret when no registry credentials are set
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData.defaults' - | yq eval '.'"
+    set:
+      packages.kasten.enabled: true
+      registryCredentials:
+        registry: registry1.dso.mil
+        username: ""
+        password: ""
+    asserts:
+      - equal:
+          path: upstream.global.imagePullSecret
+          value: ""
+
+  - it: should allow trace export to Tempo when Tempo is enabled
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData.common' - | yq eval '.'"
+    set:
+      packages.kasten.enabled: true
+      packages.tempo.enabled: true
+    asserts:
+      - equal:
+          path: bb-common.networkPolicies.egress.from["*"].to.k8s["tempo/tempo:9411"]
+          value: true
+
+  - it: should not allow egress to Tempo when Tempo is disabled
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData.common' - | yq eval '.'"
+    set:
+      packages.kasten.enabled: true
+      packages.tempo.enabled: false
+    asserts:
+      - equal:
+          path: bb-common.networkPolicies.egress.from["*"].to.k8s["tempo/tempo:9411"]
+          value: false
+
+  - it: should create Kasten's SecurityContextConstraints on OpenShift
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData.defaults' - | yq eval '.'"
+    set:
+      packages.kasten.enabled: true
+      openshift: true
+    asserts:
+      - equal:
+          path: openshift
+          value: true
+      - equal:
+          path: upstream.scc.create
+          value: true
+
+  - it: should not set SecurityContextConstraints off OpenShift
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData.defaults' - | yq eval '.'"
+    set:
+      packages.kasten.enabled: true
+    asserts:
+      - notExists:
+          path: upstream.scc

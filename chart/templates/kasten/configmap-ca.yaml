@@ -1,0 +1,16 @@
+{{- include "bigbang.normalizePackageAliases" . -}}
+{{- /* Kasten reads extra certificate authorities from a ConfigMap, not a Secret. */ -}}
+{{- if eq (include "bigbang.kasten.ssoCAEnabled" .) "true" }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "bigbang.kasten.ssoCAName" . }}
+  namespace: kasten-io
+  labels:
+    app.kubernetes.io/name: kasten
+    app.kubernetes.io/component: "cluster-utilities"
+    {{- include "commonLabels" . | nindent 4 }}
+data:
+  custom-ca-bundle.pem: |
+    {{- include "bigbang.kasten.ssoCACert" . | nindent 4 }}
+{{- end }}
