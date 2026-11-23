@@ -1,0 +1,50 @@
+{{- include "bigbang.normalizePackageAliases" . -}}
+{{- $fluxSettingsKasten := mergeOverwrite (deepCopy .Values.flux) .Values.packages.kasten.flux -}}
+{{- if .Values.packages.kasten.enabled }}
+{{- $istioEnabled := eq (include "istioEnabled" .) "true" }}
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kasten
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: kasten
+    app.kubernetes.io/component: "cluster-utilities"
+    {{- include "commonLabels" . | nindent 4}}
+  annotations:
+    checksum/bigbang-values: {{ include (print $.Template.BasePath "/kasten/values.yaml") . | sha256sum }}
+spec:
+  targetNamespace: kasten-io
+  releaseName: {{ include "bigbang.kasten.releaseName" . }}
+  {{- include "bigbang.helmRelease.chartSpec" (dict "name" "kasten" "package" .Values.packages.kasten "root" .) | nindent 2 }}
+
+  {{- toYaml $fluxSettingsKasten | nindent 2 }}
+
+  {{- if .Values.packages.kasten.postRenderers }}
+  postRenderers:
+  {{ toYaml .Values.packages.kasten.postRenderers | nindent 4 }}
+  {{- end }}
+  {{- include "bigbang.helmRelease.valuesFrom" (dict "name" "kasten" "root" .) | nindent 2 }}
+  {{- if not (kindIs "invalid" .Values.packages.kasten.dependsOnOverride) }}
+  {{- with .Values.packages.kasten.dependsOnOverride }}
+  dependsOn:
+  {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- else if or $istioEnabled .Values.packages.kyvernoPolicies.enabled .Values.packages.monitoring.enabled .Values.packages.kasten.dependsOn }}
+  dependsOn:
+    {{- if $istioEnabled }}
+    {{- include "istioHelmReleases" . | nindent 4 }}
+    {{- end }}
+    {{- if .Values.packages.kyvernoPolicies.enabled }}
+    - name: kyverno-policies
+      namespace: {{ .Release.Namespace }}
+    {{- end }}
+    {{- if .Values.packages.monitoring.enabled }}
+    - name: monitoring
+      namespace: {{ .Release.Namespace }}
+    {{- end }}
+  {{- with (include "bigbang.helmRelease.dependsOn" .Values.packages.kasten) }}
+  {{- . | nindent 4 }}
+  {{- end }}
+  {{- end }}
+{{- end }}

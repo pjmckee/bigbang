@@ -2124,6 +2124,51 @@ packages:
   # ----------------------------------------------------------------------------------------------------------------------
 
   # ----------------------------------------------------------------------------------------------------------------------
+  # Kasten
+  #
+  # -- Veeam Kasten package configuration.
+  kasten:
+    # -- Toggle deployment of Veeam Kasten.
+    enabled: false
+
+    # -- Choose source type of "git" or "helmRepo"
+    sourceType: "git"
+
+    git:
+      repo: https://repo1.dso.mil/big-bang/product/packages/kasten.git
+      path: "./chart"
+      tag: "9.0.10-bb.0"
+    helmRepo:
+      repoName: "registry1"
+      chartName: "kasten"
+      tag: "9.0.10-bb.0"
+
+    # -- Flux reconciliation overrides specifically for the Kasten Package
+    flux: {}
+
+    # -- Redirect the package ingress to a specific Istio Gateway (listed in `istioGateway.values.gateways`).  The default is "public".
+    ingress:
+      gateway: ""
+
+    sso:
+      # -- Toggle OIDC SSO for the Kasten dashboard on and off. When disabled, the dashboard uses Kubernetes token authentication.
+      enabled: false
+
+      # -- Kasten OIDC client ID
+      client_id: ""
+
+      # -- Kasten OIDC client secret
+      client_secret: ""
+
+    # -- Values to passthrough to the Kasten chart: https://repo1.dso.mil/big-bang/product/packages/kasten.git
+    values: {}
+
+    # -- Post Renderers.  See docs/postrenders.md
+    postRenderers: []
+  #
+  # ----------------------------------------------------------------------------------------------------------------------
+
+  # ----------------------------------------------------------------------------------------------------------------------
   # Keycloak
   #
   # -- Keycloak package configuration.

@@ -1,0 +1,4 @@
+{{- include "bigbang.normalizePackageAliases" . -}}
+{{- if .Values.packages.kasten.enabled }}
+{{- include "bigbang.namespace" (dict "root" . "name" "kasten-io" "appName" "kasten" "component" "cluster-utilities" "package" .Values.packages.kasten) }}
+{{- end }}

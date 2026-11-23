@@ -1,0 +1,161 @@
+{{- include "bigbang.normalizePackageAliases" . -}}
+{{- if .Values.packages.kasten.enabled }}
+{{- include "values-secret" (dict
+  "root" $
+  "package" .Values.packages.kasten
+  "name" "kasten"
+  "bbCommonSubchart" true
+  "defaults" (include "bigbang.defaults.kasten" .)
+)}}
+{{- end }}
+
+{{- define "bigbang.defaults.kasten" -}}
+{{- $domainName := .Values.domain }}
+{{- $istioEnabled := eq (include "istioEnabled" .) "true" }}
+{{- $metricsEnabled := eq (include "metricScrapingEnabled" .) "true" }}
+{{- $releaseName := include "bigbang.kasten.releaseName" . }}
+{{- $pkgValues := default (dict) .Values.packages.kasten.values }}
+{{- /* Kasten's own NetworkPolicies are turned off whenever bb-common NetworkPolicies are rendered for this package. */ -}}
+{{- $bbNetpols := dig "bb-common" "networkPolicies" "enabled" (eq (include "networkPoliciesEnabled" .) "true") $pkgValues }}
+{{- $ssoEnabled := .Values.packages.kasten.sso.enabled }}
+{{- $ssoCAEnabled := eq (include "bigbang.kasten.ssoCAEnabled" .) "true" }}
+
+global:
+  domain: {{ $domainName }}
+
+monitoring:
+  enabled: {{ $metricsEnabled }}
+  {{- if eq (include "metricsSidecarMtls" (list .Values.packages.kasten .)) "true" }}
+  serviceMonitor:
+    scheme: https
+    tlsConfig:
+      caFile: /etc/prom-certs/root-cert.pem
+      certFile: /etc/prom-certs/cert-chain.pem
+      keyFile: /etc/prom-certs/key.pem
+      insecureSkipVerify: true
+  {{- end }}
+
+networkPolicies:
+  ingress:
+    to:
+      kasten:[8000,8001,8002,8003]:
+        from:
+          k8s:
+            alloy-alloy-metrics@alloy/alloy-metrics: {{ dig "alloyMetrics" "enabled" false .Values.packages.alloy }}
+            monitoring-monitoring-kube-prometheus@monitoring/prometheus: {{ .Values.packages.monitoring.enabled }}
+  egress:
+    from:
+      "*":
+        to:
+          k8s:
+            tempo/tempo:9411: {{ .Values.packages.tempo.enabled }}
+          definition:
+            kubeAPI: true
+            storage-subnets: true
+      {{- if $ssoEnabled }}
+      auth-svc:
+        podSelector:
+          matchLabels:
+            run: auth-svc
+        to:
+          definition:
+            sso: true
+      {{- end }}
+
+routes:
+  inbound:
+    kasten:
+      enabled: {{ $istioEnabled }}
+      gateways:
+        - {{ include "getGatewayName" (dict "gateway" .Values.packages.kasten.ingress.gateway "root" .) }}
+      hosts:
+        - kasten.{{ $domainName }}
+      http:
+        - match:
+            - uri:
+                exact: /
+          redirect:
+            uri: /{{ $releaseName }}/
+        - route:
+            - destination:
+                host: gateway
+                port:
+                  number: 80
+  {{- if $ssoEnabled }}
+  outbound:
+    sso:
+      enabled: true
+      hosts:
+        - {{ include "sso.url" . | trimPrefix "https://" | regexFind "^[^/]+" }}
+  {{- end }}
+
+bbtests:
+  scripts:
+    envs:
+      DASHBOARD_PATH: {{ $releaseName | quote }}
+
+openshift: {{ .Values.openshift }}
+
+upstream:
+  networkPolicy:
+    create: {{ not $bbNetpols }}
+
+  prometheus:
+    networkPolicy:
+      enabled: {{ not $bbNetpols }}
+    {{- if ne $releaseName "k10" }}
+    # The upstream defaults assume the release is named k10
+    server:
+      baseURL: /{{ $releaseName }}/prometheus/
+      prefixURL: /{{ $releaseName }}/prometheus
+    {{- end }}
+
+  {{- if .Values.openshift }}
+  scc:
+    create: true
+  {{- end }}
+
+  {{- if $ssoCAEnabled }}
+  cacertconfigmap:
+    name: {{ include "bigbang.kasten.ssoCAName" . }}
+  {{- end }}
+
+  global:
+    image:
+      pullPolicy: {{ .Values.imagePullPolicy }}
+    {{- if not (include "imagePullSecret" .) }}
+    # The package defaults to private-registry
+    imagePullSecret: ""
+    {{- end }}
+    {{- if $istioEnabled }}
+    podAnnotations:
+      {{ include "istioAnnotation" . }}
+    {{- end }}
+
+  grafana:
+    dashboards:
+      enabled: {{ and .Values.packages.grafana.enabled $metricsEnabled }}
+    {{- if .Values.packages.grafana.enabled }}
+    link: https://grafana.{{ $domainName }}
+    {{- end }}
+
+  auth:
+    {{- if $ssoEnabled }}
+    tokenAuth:
+      enabled: false
+    oidcAuth:
+      enabled: true
+      providerURL: {{ include "sso.url" . }}
+      redirectURL: https://kasten.{{ $domainName }}
+      # Keycloak rejects scopes the client does not define, so "groups" is not requested
+      scopes: "openid profile email"
+      prompt: login
+      clientID: {{ .Values.packages.kasten.sso.client_id }}
+      clientSecret: {{ .Values.packages.kasten.sso.client_secret }}
+      usernameClaim: {{ dig "oidc" "claims" "email" "email" .Values.sso }}
+      groupClaim: {{ dig "oidc" "claims" "groups" "groups" .Values.sso }}
+    {{- else }}
+    tokenAuth:
+      enabled: true
+    {{- end }}
+{{- end -}}

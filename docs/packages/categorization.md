@@ -155,6 +155,7 @@ flowchart BT
       direction BT
         MinIO
         Velero
+        Kasten
       end
       
     
@@ -331,6 +332,7 @@ For non-critical or on-prem deployments where data loss is an acceptable risk, t
 |MinIO|MinIO Operator|Operator|[minio-operator](https://repo1.dso.mil/big-bang/product/packages/minio-operator)|
 |MinIO|[MinIO](./addons/minio.md)|S3 Object Storage|[minio](https://repo1.dso.mil/big-bang/product/packages/minio)|
 |Velero|[Velero](./addons/velero.md)|Cluster Backup & Restore|[velero](https://repo1.dso.mil/big-bang/product/packages/velero)|
+|Kasten|[Kasten](./addons/kasten.md)|Kubernetes Application Backup, Restore & DR|[kasten](https://repo1.dso.mil/big-bang/product/packages/kasten)|
 
 ### DevSecOps Tools
 

@@ -45,6 +45,7 @@ ADDON_PACKAGES=(
   gitlabRunner
   harbor
   headlamp
+  kasten
   keycloak
   mattermost
   mattermostOperator
@@ -93,6 +94,7 @@ BUILTIN_PACKAGE_METADATA=(
   "gitlabRunner|gitlab-runner"
   "harbor|harbor"
   "headlamp|headlamp"
+  "kasten|kasten"
   "keycloak|keycloak"
   "mattermost|mattermost"
   "mattermostOperator|mattermost-operator"

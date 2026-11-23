@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/helm-unittest/helm-unittest/main/schema/helm-testsuite.json
+suite: Package - Kasten - Kyverno Policy Exceptions
+templates:
+  - templates/kyverno-policies/values.yaml
+tests:
+  - it: should add the Kasten policy exceptions when Kasten is enabled
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData.defaults' - | yq eval '.'"
+    set:
+      packages.kasten.enabled: true
+    asserts:
+      - equal:
+          path: additionalPolicyExceptions.kasten-upgrade-init.spec.policyRefs[0].name
+          value: restrict-capabilities
+      - matchRegex:
+          path: additionalPolicyExceptions.kasten-upgrade-init.spec.matchConditions[0].expression
+          pattern: "kasten-io"
+      - equal:
+          path: additionalPolicyExceptions.kasten-auto-mount.spec.policyRefs[0].name
+          value: disallow-auto-mount-service-account-token
+      - equal:
+          path: additionalPolicyExceptions.kasten-auto-mount.spec.matchConditions[0].expression
+          value: (object.metadata.namespace == 'kasten-io')
+
+  - it: should not add the Kasten policy exceptions when Kasten is disabled
+    postRenderer:
+      cmd: "sh"
+      args:
+        - "-c"
+        - "yq eval '.stringData.defaults' - | yq eval '.'"
+    set:
+      packages.kasten.enabled: false
+    asserts:
+      - notExists:
+          path: additionalPolicyExceptions.kasten-upgrade-init
+      - notExists:
+          path: additionalPolicyExceptions.kasten-auto-mount

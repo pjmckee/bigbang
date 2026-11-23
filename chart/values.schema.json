@@ -1977,6 +1977,9 @@
         "headlamp": {
           "$ref": "#/$defs/packagePartials/overrides/headlamp"
         },
+        "kasten": {
+          "$ref": "#/$defs/packagePartials/overrides/kasten"
+        },
         "keycloak": {
           "$ref": "#/$defs/packagePartials/overrides/keycloak"
         },
@@ -3151,6 +3154,18 @@
           }
         },
         "headlamp": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/basePackage"
+            }
+          ],
+          "properties": {
+            "istio": {
+              "$ref": "#/$defs/istio"
+            }
+          }
+        },
+        "kasten": {
           "allOf": [
             {
               "$ref": "#/$defs/basePackage"
@@ -6442,6 +6457,57 @@
           "description": "Partial override merged over the built-in package defaults."
         },
         "headlamp": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/packagePartials/basePackage"
+            }
+          ],
+          "properties": {
+            "git": {
+              "$ref": "#/$defs/packagePartials/git"
+            },
+            "helmRepo": {
+              "$ref": "#/$defs/packagePartials/helmRepo"
+            },
+            "enabled": {
+              "$ref": "#/$defs/packagePartials/enabled"
+            },
+            "sourceType": {
+              "enum": [
+                "git",
+                "helmRepo"
+              ]
+            },
+            "releaseName": {
+              "type": "string",
+              "description": "Optional Helm releaseName override for this package."
+            },
+            "flux": {
+              "$ref": "#/$defs/packagePartials/flux"
+            },
+            "values": {
+              "$ref": "#/$defs/packagePartials/values"
+            },
+            "postRenderers": {
+              "$ref": "#/$defs/packagePartials/postRenderers"
+            },
+            "dependsOnOverride": {
+              "$ref": "#/$defs/packagePartials/dependsOnOverride"
+            },
+            "dependsOn": {
+              "$ref": "#/$defs/packagePartials/dependsOnOverride"
+            },
+            "istio": {
+              "$ref": "#/$defs/packagePartials/istio"
+            },
+            "ingress": true,
+            "sso": true
+          },
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Partial override merged over the built-in package defaults."
+        },
+        "kasten": {
           "allOf": [
             {
               "$ref": "#/$defs/packagePartials/basePackage"

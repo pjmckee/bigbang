@@ -1,0 +1,131 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/helm-unittest/helm-unittest/main/schema/helm-testsuite.json
+suite: Package - Kasten - HelmRelease and Namespace
+templates:
+  - templates/kasten/helmrelease.yaml
+  - templates/kasten/namespace.yaml
+  - templates/kasten/imagepullsecret.yaml
+  - templates/kasten/values.yaml
+tests:
+  - it: should deploy release k10 into the kasten-io namespace by default
+    template: templates/kasten/helmrelease.yaml
+    set:
+      packages.kasten.enabled: true
+    asserts:
+      - isKind:
+          of: HelmRelease
+      - equal:
+          path: metadata.name
+          value: kasten
+      - equal:
+          path: spec.targetNamespace
+          value: kasten-io
+      - equal:
+          path: spec.releaseName
+          value: k10
+
+  - it: should honor a releaseName override
+    template: templates/kasten/helmrelease.yaml
+    set:
+      packages.kasten.enabled: true
+      packages.kasten.releaseName: kasten
+    asserts:
+      - equal:
+          path: spec.releaseName
+          value: kasten
+
+  - it: should depend on Istio, Kyverno Policies, and Monitoring when they are enabled
+    template: templates/kasten/helmrelease.yaml
+    set:
+      packages.kasten.enabled: true
+      packages.kyvernoPolicies.enabled: true
+      packages.monitoring.enabled: true
+      istio.ambient.enabled: false
+    asserts:
+      - contains:
+          path: spec.dependsOn
+          content:
+            name: istiod
+            namespace: NAMESPACE
+      - contains:
+          path: spec.dependsOn
+          content:
+            name: kyverno-policies
+            namespace: NAMESPACE
+      - contains:
+          path: spec.dependsOn
+          content:
+            name: monitoring
+            namespace: NAMESPACE
+
+  - it: should replace dependencies with dependsOnOverride
+    template: templates/kasten/helmrelease.yaml
+    set:
+      packages.kasten.enabled: true
+      packages.kasten.dependsOnOverride:
+        - name: minio
+          namespace: bigbang
+    asserts:
+      - equal:
+          path: spec.dependsOn
+          value:
+            - name: minio
+              namespace: bigbang
+
+  - it: should add additive dependsOn entries
+    template: templates/kasten/helmrelease.yaml
+    set:
+      packages.kasten.enabled: true
+      packages.kasten.dependsOn:
+        - name: minio
+          namespace: bigbang
+    asserts:
+      - contains:
+          path: spec.dependsOn
+          content:
+            name: minio
+            namespace: bigbang
+      - contains:
+          path: spec.dependsOn
+          content:
+            name: kyverno-policies
+            namespace: NAMESPACE
+
+  - it: should render the kasten-io namespace with the ambient dataplane label
+    template: templates/kasten/namespace.yaml
+    set:
+      packages.kasten.enabled: true
+      istio.ambient.enabled: true
+    asserts:
+      - isKind:
+          of: Namespace
+      - equal:
+          path: metadata.name
+          value: kasten-io
+      - equal:
+          path: metadata.labels["istio.io/dataplane-mode"]
+          value: ambient
+
+  - it: should render the private-registry pull secret in kasten-io when registry credentials are set
+    template: templates/kasten/imagepullsecret.yaml
+    set:
+      packages.kasten.enabled: true
+      registryCredentials:
+        registry: registry1.dso.mil
+        username: user
+        password: pass
+    asserts:
+      - isKind:
+          of: Secret
+      - equal:
+          path: metadata.name
+          value: private-registry
+      - equal:
+          path: metadata.namespace
+          value: kasten-io
+
+  - it: should render nothing when disabled
+    set:
+      packages.kasten.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0

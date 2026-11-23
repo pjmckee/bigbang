@@ -51,6 +51,7 @@ Add-on packages provide optional platform and application capabilities.
 | GitLab Runner | `packages.gitlabRunner` | [Guide](addons/gitlab.md) | [Repository](https://repo1.dso.mil/big-bang/product/packages/gitlab-runner) |
 | Harbor | `packages.harbor` | [Guide](addons/harbor.md) | [Repository](https://repo1.dso.mil/big-bang/product/packages/harbor) |
 | Headlamp | `packages.headlamp` | [Guide](addons/headlamp.md) | [Repository](https://repo1.dso.mil/big-bang/product/packages/headlamp) |
+| Kasten | `packages.kasten` | [Guide](addons/kasten.md) | [Repository](https://repo1.dso.mil/big-bang/product/packages/kasten) |
 | Keycloak | `packages.keycloak` | [Guide](addons/keycloak.md) | [Repository](https://repo1.dso.mil/big-bang/product/packages/keycloak) |
 | Mattermost | `packages.mattermost` | [Guide](addons/mattermost.md) | [Repository](https://repo1.dso.mil/big-bang/product/packages/mattermost) |
 | Mattermost Operator | `packages.mattermostOperator` | [Guide](addons/mattermost.md) | [Repository](https://repo1.dso.mil/big-bang/product/packages/mattermost-operator) |

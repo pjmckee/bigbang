@@ -26,6 +26,10 @@ mattermost:
     - "mattermostOperator"
     - "minioOperator"
     - "elasticsearchKibana"
+kasten:
+  repoName: "kasten"
+  hrName: "kasten"
+  filePath: "kasten"
 velero:
   dependencies:
     - "minio"

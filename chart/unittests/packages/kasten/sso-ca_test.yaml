@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/helm-unittest/helm-unittest/main/schema/helm-testsuite.json
+suite: Package - Kasten - SSO Certificate Authority
+templates:
+  - templates/kasten/configmap-ca.yaml
+tests:
+  - it: should create the certificate authority ConfigMap in kasten-io when Kasten SSO is enabled and a certificate is provided
+    set:
+      packages.kasten.enabled: true
+      packages.kasten.sso.enabled: true
+      sso.certificateAuthority.cert: test-ca-certificate
+    asserts:
+      - isKind:
+          of: ConfigMap
+      - equal:
+          path: metadata.name
+          value: tls-ca-sso
+      - equal:
+          path: metadata.namespace
+          value: kasten-io
+      - equal:
+          path: data["custom-ca-bundle.pem"]
+          value: |
+            test-ca-certificate
+
+  - it: should name the ConfigMap after sso.certificateAuthority.secretName
+    set:
+      packages.kasten.enabled: true
+      packages.kasten.sso.enabled: true
+      sso.certificateAuthority.cert: test-ca-certificate
+      sso.certificateAuthority.secretName: my-sso-ca
+    asserts:
+      - equal:
+          path: metadata.name
+          value: my-sso-ca
+
+  - it: should not create the ConfigMap when no certificate is provided
+    set:
+      packages.kasten.enabled: true
+      packages.kasten.sso.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should not create the ConfigMap when Kasten SSO is disabled
+    set:
+      packages.kasten.enabled: true
+      sso.certificateAuthority.cert: test-ca-certificate
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should not create the ConfigMap when Kasten is disabled
+    set:
+      packages.kasten.sso.enabled: true
+      sso.certificateAuthority.cert: test-ca-certificate
+    asserts:
+      - hasDocuments:
+          count: 0

@@ -1439,6 +1439,29 @@ packages:
       bbtests:
         enabled: true
 
+  kasten:
+    enabled: false
+    values:
+      # Garage runs outside the cluster on the dev docker network
+      bb-common:
+        networkPolicies:
+          egress:
+            from:
+              "*":
+                to:
+                  cidr:
+                    172.30.0.0/16:3900: true
+      bbtests:
+        enabled: true
+        scripts:
+          envs:
+            # The kasten bucket is provisioned via manage.sh
+            S3_ENDPOINT: http://garage:3900
+            S3_BUCKET: kasten
+            S3_REGION: garage
+            S3_ACCESS_KEY: GKbb0000000000000000000000
+            S3_SECRET_KEY: bb00000000000000000000000000000000000000000000000000000000000000
+
   keycloak:
     enabled: false
     ingress:
