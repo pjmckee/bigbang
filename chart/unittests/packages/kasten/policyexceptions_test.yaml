@@ -19,6 +19,15 @@ tests:
           path: additionalPolicyExceptions.kasten-upgrade-init.spec.matchConditions[0].expression
           pattern: "kasten-io"
       - equal:
+          path: additionalPolicyExceptions.kasten-worker-pods.spec.policyRefs[0].name
+          value: restrict-capabilities
+      - lengthEqual:
+          path: additionalPolicyExceptions.kasten-worker-pods.spec.policyRefs
+          count: 1
+      - equal:
+          path: additionalPolicyExceptions.kasten-worker-pods.spec.matchConditions[0].expression
+          value: (object.metadata.namespace == 'kasten-io' && object.metadata.?labels.?createdBy.orValue('') in ['kanister', 'Kasten-K10'])
+      - equal:
           path: additionalPolicyExceptions.kasten-auto-mount.spec.policyRefs[0].name
           value: disallow-auto-mount-service-account-token
       - equal:
@@ -36,5 +45,7 @@ tests:
     asserts:
       - notExists:
           path: additionalPolicyExceptions.kasten-upgrade-init
+      - notExists:
+          path: additionalPolicyExceptions.kasten-worker-pods
       - notExists:
           path: additionalPolicyExceptions.kasten-auto-mount

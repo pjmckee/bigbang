@@ -114,12 +114,48 @@ Big Bang adds these Kyverno policy exceptions when Kasten is enabled:
 | Exception | Policy | Pods | Why |
 | --- | --- | --- | --- |
 | `kasten-upgrade-init` | `restrict-capabilities` | `catalog-svc`, `jobs-svc`, `logging-svc`, `metering-svc` in `kasten-io` | The `upgrade-init` init container adds `CHOWN` and `FOWNER` to fix ownership of existing data on upgrade |
+| `kasten-worker-pods` | `restrict-capabilities` | Pods in `kasten-io` labeled `createdBy: kanister` or `createdBy: Kasten-K10` | The short-lived pods that export and restore backup data (`data-mover-svc`, `create-repo`, `repo-access-kopia`, `copy-vol-data`, `restore-data`) add `CHOWN`, `FOWNER`, and `DAC_OVERRIDE` to read and write volume data owned by any user |
 | `kasten-auto-mount` | `disallow-auto-mount-service-account-token` | All pods in `kasten-io` | Every Kasten service has its own service account and calls the Kubernetes API with its token; the upstream chart cannot turn automounting off |
 
-Kasten also starts short-lived worker pods, in `kasten-io` and in the namespaces it backs up, and those pods are
-subject to the same policies. Kanister blueprint actions run as root by default
-(`upstream.forceRootInBlueprintActions`), which `require-non-root-user` denies. Set that value to `false`, or add a
-policy exception for the namespaces involved, before you use blueprints.
+Two kinds of worker pod need more than these exceptions:
+
+- **Volume data pods.** When a policy exports volume data, or a restore reads it back, Kasten starts `copy-vol-data`
+  and `restore-data` pods in `kasten-io`. By default they run as root, which `require-non-root-user` and
+  `require-non-root-group` deny, so the export or restore fails. Tell Kasten which user and group to use for the
+  volumes with a `StorageSecurityContext`, bound to the StorageClass. The pods then run as that user and no further
+  exception is needed:
+
+  ```yaml
+  apiVersion: config.kio.kasten.io/v1alpha1
+  kind: StorageSecurityContext
+  metadata:
+    name: app-volumes
+    namespace: kasten-io
+  spec:
+    security:
+      userId: 1001
+      groupId: 1001
+  ---
+  apiVersion: config.kio.kasten.io/v1alpha1
+  kind: StorageSecurityContextBinding
+  metadata:
+    name: app-volumes
+    namespace: kasten-io
+  spec:
+    storageSecurityContextRef:
+      name: app-volumes
+      namespace: kasten-io
+    subjects:
+      - kind: StorageClass
+        name: <storage class>
+  ```
+
+  Use a user and group that can read the application's files. Bind to the StorageClass: a binding to a
+  PersistentVolumeClaim alone does not cover export, because Kasten copies from a clone of the snapshot. Local CSI
+  snapshots do not start these pods.
+- **Kanister blueprint pods.** Blueprint actions run as root by default (`upstream.forceRootInBlueprintActions`),
+  and can run in the namespaces Kasten backs up. Set that value to `false`, or add a policy exception for the
+  namespaces involved, before you use blueprints.
 
 ### OpenShift
 
@@ -174,7 +210,7 @@ Big Bang then configures Kasten's OIDC sign-in as follows:
 | Value | When |
 | --- | --- |
 | `networkPolicies.egress.definitions.storage-subnets` | Narrow object storage egress from `0.0.0.0/0:443` to your endpoints, or add the port your storage uses |
-| `packages.kasten.values.bb-common.networkPolicies.egress.from["*"].to` | Object storage that the definition above does not cover: `k8s` for an in-cluster service, or `cidr` for an address and port such as `172.30.0.0/16:3900` |
+| `packages.kasten.values.bb-common.networkPolicies.egress.from["*"].to` | Object storage that the definition above does not cover: `k8s` for an in-cluster service such as Big Bang's MinIO (`minio/*:9000: true`), or `cidr` for an address and port such as `172.30.0.0/16:3900` |
 | `packages.kasten.values.bb-common.routes.outbound` | Sidecar mode only: a ServiceEntry for each external object storage host, because the Sidecar resource blocks unknown hosts (`REGISTRY_ONLY`) |
 | `packages.kasten.values.upstream.global.persistence.*` | PVC sizes and StorageClass |
 | `packages.kasten.values.upstream.license` | License for more than 5 worker nodes |

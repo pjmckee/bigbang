@@ -15,6 +15,17 @@ kasten-upgrade-init:
       - name: kasten-upgrade-init
         expression: >-
           (object.metadata.namespace == 'kasten-io' && ['catalog-svc', 'jobs-svc', 'logging-svc', 'metering-svc'].exists(p, object.metadata.?name.orValue(object.metadata.?generateName.orValue('')).startsWith(p)))
+# The worker pods that export and restore backup data add CHOWN, FOWNER, and DAC_OVERRIDE
+# to read and write volume data owned by any user.
+kasten-worker-pods:
+  spec:
+    policyRefs:
+      - name: restrict-capabilities
+        kind: ValidatingPolicy
+    matchConditions:
+      - name: kasten-worker-pods
+        expression: >-
+          (object.metadata.namespace == 'kasten-io' && object.metadata.?labels.?createdBy.orValue('') in ['kanister', 'Kasten-K10'])
 # Kasten services and worker pods need their API tokens to interact with the cluster.
 kasten-auto-mount:
   spec:
